@@ -559,7 +559,6 @@ function vChat(){
 }
 function vCoach(){
   let html=`<div class="coach"><header class="top"><div><div class="eyebrow">Gemini · ${esc(AI.model||DEF_MODELS[0])}</div><h1>Coach ✨</h1></div>${CH.msgs.length?'<button class="iconbtn" data-act="chatClear" aria-label="Új beszélgetés"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>':''}</header>`;
-  if(AI.key)html+=usageBox();
   if(!AI.key)html+=`<div class="card aicard"><h3>Még nincs bekapcsolva az AI</h3><p class="hint" style="margin:8px 0 12px">Add meg az ingyenes Gemini kulcsodat a Szokások fülön, és a coach látja a statisztikáidat, válaszol, szokást vesz fel, edzéstervet készít, munkaidőt ír be.</p><button class="btn pri" data-act="aiGo">Beállítás</button></div>`;
   else if(!CH.msgs.length)html+=`<div class="card aicard"><p class="sub" style="line-height:1.5">Kérdezz bármit a szokásaidról, edzésedről, munkaidődről – vagy kérd meg, hogy csináljon meg valamit:<br><b style="color:var(--txt)">„Vegyél fel nyújtást heti 5x”</b>, <b style="color:var(--txt)">„Tegnap 8-tól 4-ig dolgoztam”</b>, <b style="color:var(--txt)">„Legyen könnyebb a lábnap”</b>.</p></div>`;
   return html+vChat().replace(/^\s*<h2>.*?<\/div>/s,'')+`</div>`;
@@ -944,7 +943,7 @@ function vHabits(){
    <label class="f">Modell</label><select class="t" id="aimodel">${models.map(m=>`<option ${m===(AI.model||DEF_MODELS[0])?'selected':''}>${esc(m)}</option>`).join('')}</select>
    <div class="btns" style="margin-top:4px"><button class="btn pri" data-act="aiSave">Mentés + teszt</button><button class="btn danger" data-act="aiDel">Kulcs törlése</button></div>
    <p class="hint" id="aist">${AI.key?'✅ Kulcs beállítva':'Még nincs kulcs beállítva.'}</p>
-   ${AI.key?`<label class="f">Kredit / keret</label>${usageBox(true)}<div class="lims"><label class="f" style="margin:0">Napi limit (kérés)<input class="t" id="airpd" type="number" inputmode="numeric" value="${+AI.rpd||1000}" style="margin-top:6px"></label><label class="f" style="margin:0">Percenkénti limit<input class="t" id="airpm" type="number" inputmode="numeric" value="${+AI.rpm||15}" style="margin-top:6px"></label></div>`:''}</div>`;
+   </div>`;
   html+=`<div class="card"><h3 style="margin-bottom:12px">Adatok</h3><div class="btns"><button class="btn" data-act="export">⬇️ Mentés</button><button class="btn" data-act="import">⬆️ Visszatöltés</button></div>
    <div style="height:10px"></div><div class="btns"><button class="btn" data-act="demo">✨ Demo</button><button class="btn danger" data-act="reset">🗑️ Minden törlése</button></div>
    <p class="hint">Az adataid csak ezen a telefonon tárolódnak. Időnként készíts mentést!</p></div>`;
