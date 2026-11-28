@@ -114,7 +114,15 @@ h3{font-size:15px;font-weight:700;letter-spacing:-.1px}
 @keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .chips button{padding:9px 12px;border-radius:14px;background:var(--card2);border:1px solid var(--line);font-size:13px;font-weight:600}
-.cin{display:flex;gap:8px;position:sticky;bottom:-24px;background:#121417;padding:8px 0 4px}
+.cin{display:flex;gap:8px;align-items:flex-end;position:sticky;bottom:-24px;background:#121417;padding:8px 0 4px}
+#cin{min-height:52px;max-height:168px;height:52px;padding:14px 16px;resize:none;overflow-y:auto;line-height:1.4;font-size:16px;border-radius:16px}
+.cin .send{height:52px}
+.usage{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:14px}
+.usage .ur{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;color:var(--mut);font-weight:600}
+.usage .ur b{color:var(--txt);font-size:15px}
+.usage .rbar{margin-top:8px}
+.usage .sub{font-size:11.5px;margin-top:7px;line-height:1.45}
+.lims{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .send{width:52px;flex:none;border-radius:16px;background:linear-gradient(135deg,var(--a1),var(--a2));color:#052e1c;font-size:18px;font-weight:800}
 .send:disabled{opacity:.5}
 .aibox{display:flex;gap:8px;margin-bottom:14px}
@@ -440,6 +448,17 @@ if(!AI.v2){AI.model=DEF_MODELS[0];AI.v2=1;localStorage.setItem('lendulet.ai',JSO
 const pickModel=ms=>{if(ms.includes(DEF_MODELS[0]))return DEF_MODELS[0];const ver=m=>parseFloat((m.match(/gemini-(\d+(?:\.\d+)?)/)||[,0])[1]);
   const fl=ms.filter(m=>/flash-lite/.test(m)&&!/preview|exp/.test(m)).sort((a,b)=>ver(b)-ver(a));return fl[0]||ms.filter(m=>/flash-lite/.test(m)).sort((a,b)=>ver(b)-ver(a))[0]||ms.find(m=>/flash/.test(m))||ms[0]};
 const API='https://generativelanguage.googleapis.com/v1beta';
+const UK='lendulet.usage';let U;try{U=JSON.parse(localStorage.getItem(UK))||{}}catch(e){U={}}
+const ptNow=()=>{const o={};new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).forEach(x=>o[x.type]=x.value);return o};
+const ptDay=()=>{const o=ptNow();return `${o.year}-${o.month}-${o.day}`};
+function usage(){const d=ptDay();if(U.day!==d)U={day:d,req:0,tok:0,inT:0,outT:0,recent:[],hit:0};U.recent=(U.recent||[]).filter(t=>Date.now()-t<60000);return U}
+const saveU=()=>localStorage.setItem(UK,JSON.stringify(U));
+const fmtTok=n=>n>=1e6?(Math.round(n/1e5)/10+' millió').replace('.',','):n>=1000?(Math.round(n/100)/10+' ezer').replace('.',','):String(n);
+function resetIn(){const o=ptNow(),m=(24*60)-((+o.hour)*60+(+o.minute));return m>=60?`${Math.floor(m/60)} ó ${m%60} p`:`${m} p`}
+function usageBox(full=false){const u=usage(),rpd=+AI.rpd||1000,rpm=+AI.rpm||15,left=Math.max(0,rpd-u.req),pc=Math.min(1,u.req/rpd),col=pc>.9||u.hit?'#F43F5E':pc>.7?'#F59E0B':'#34D399';
+  return `<div class="usage"><div class="ur"><span>Mai ingyenes keret${u.hit&&Date.now()-u.hit<36e5?' · <span style="color:#F43F5E">⚠️ limit elérve</span>':''}</span><b>${left} / ${rpd} kérés maradt</b></div>
+  <div class="rbar"><i style="width:${pc*100}%;background:${col}"></i></div>
+  <div class="sub">Ma ${u.req} kérés · ${fmtTok(u.tok)} token (${fmtTok(u.inT)} be / ${fmtTok(u.outT)} ki) · ebben a percben ${u.recent.length}/${rpm} · újraindul ${resetIn()} múlva${full?'<br>Becslés: a Google nem árulja el a pontos maradékot, ezért az app ezen az eszközön számolja a kéréseidet. A limiteket lent tudod igazítani ahhoz, amit az AI Studio mutat (aistudio.google.com → Usage / Rate limits).':''}</div></div>`}
 async function gemini(contents,{system,json}={}){
   if(!AI.key)throw new Error('nokey');
   const body={contents:typeof contents==='string'?[{role:'user',parts:[{text:contents}]}]:contents,generationConfig:{temperature:json?.2:.8}};
@@ -447,7 +466,9 @@ async function gemini(contents,{system,json}={}){
   if(json)body.generationConfig.responseMimeType='application/json';
   let r;try{r=await fetch(`${API}/models/${encodeURIComponent(AI.model||DEF_MODELS[0])}:generateContent`,{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':AI.key},body:JSON.stringify(body)})}
   catch(e){throw new Error('Nincs internetkapcsolat, vagy nem érhető el a Gemini.')}
-  const d=await r.json().catch(()=>({}));
+  const d=await r.json().catch(()=>({}));usage();U.recent.push(Date.now());
+  if(r.ok){const um=d.usageMetadata||{};U.req++;U.inT+=um.promptTokenCount||0;U.outT+=(um.candidatesTokenCount||0)+(um.thoughtsTokenCount||0);U.tok+=um.totalTokenCount||((um.promptTokenCount||0)+(um.candidatesTokenCount||0))}
+  else if(r.status===429)U.hit=Date.now();saveU();
   if(!r.ok){const m=d.error?.message||('HTTP '+r.status);
     if(r.status===429)throw new Error('Elérted az ingyenes keret limitjét – próbáld pár perc múlva.');
     if(r.status===403||(r.status===400&&/api key/i.test(m)))throw new Error('Érvénytelen API kulcs.');
@@ -518,15 +539,17 @@ function vChat(){
   return `<h2>✨ Coach</h2><div class="sub">Gemini · a saját statisztikáid alapján válaszol</div>
   <div class="chat" id="chat">${CH.msgs.map(m=>`<div class="msg ${m.r}">${m.r==='model'?md(m.t):esc(m.t)}</div>`).join('')}${CH.busy?'<div class="msg model typing"><i></i><i></i><i></i></div>':''}</div>
   ${!CH.msgs.length?`<div class="chips">${chips.map(c=>`<button data-act="chatSend" data-v="${c}">${c}</button>`).join('')}</div>`:''}
-  <div class="cin"><input class="t" id="cin" placeholder="Kérdezz bármit…" autocomplete="off"><button class="send" data-act="chatSend" ${CH.busy?'disabled':''}>➤</button></div>`;
+  <div class="cin"><textarea class="t" id="cin" rows="1" placeholder="Kérdezz bármit…" autocomplete="off"></textarea><button class="send" data-act="chatSend" ${CH.busy?'disabled':''}>➤</button></div>`;
 }
 function vCoach(){
   let html=`<div class="coach"><header class="top"><div><div class="eyebrow">Gemini · ${esc(AI.model||DEF_MODELS[0])}</div><h1>Coach ✨</h1></div>${CH.msgs.length?'<button class="iconbtn" data-act="chatClear" aria-label="Új beszélgetés"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>':''}</header>`;
+  if(AI.key)html+=usageBox();
   if(!AI.key)html+=`<div class="card aicard"><h3>Még nincs bekapcsolva az AI</h3><p class="hint" style="margin:8px 0 12px">Add meg az ingyenes Gemini kulcsodat a Szokások fülön, és a coach látja a statisztikáidat, válaszol, szokást vesz fel, edzéstervet készít, munkaidőt ír be.</p><button class="btn pri" data-act="aiGo">Beállítás</button></div>`;
   else if(!CH.msgs.length)html+=`<div class="card aicard"><p class="sub" style="line-height:1.5">Kérdezz bármit a szokásaidról, edzésedről, munkaidődről – vagy kérd meg, hogy csináljon meg valamit:<br><b style="color:var(--txt)">„Vegyél fel nyújtást heti 5x”</b>, <b style="color:var(--txt)">„Tegnap 8-tól 4-ig dolgoztam”</b>, <b style="color:var(--txt)">„Legyen könnyebb a lábnap”</b>.</p></div>`;
   return html+vChat().replace(/^\s*<h2>.*?<\/div>/s,'')+`</div>`;
 }
-function showChat(){const v=$('#cin')?.value||'';if(tab!=='coach'){closeSheet();tab='coach'}render();const i=$('#cin');if(i&&v)i.value=v;requestAnimationFrame(()=>scrollTo({top:document.body.scrollHeight}))}
+function growCin(el){if(!el)return;el.style.height='auto';el.style.height=Math.min(el.scrollHeight+2,168)+'px'}
+function showChat(){const v=$('#cin')?.value||'';if(tab!=='coach'){closeSheet();tab='coach'}render();const i=$('#cin');if(i&&v){i.value=v;growCin(i)}requestAnimationFrame(()=>scrollTo({top:document.body.scrollHeight}))}
 
 /* ---------- WORKOUT ---------- */
 const wl=()=>S.wlog||(S.wlog={});
@@ -769,7 +792,8 @@ function vHabits(){
    <label class="f">API kulcs</label><input class="t" id="aikey" type="password" placeholder="AIza…" value="${esc(AI.key||'')}" autocomplete="off" spellcheck="false">
    <label class="f">Modell</label><select class="t" id="aimodel">${models.map(m=>`<option ${m===(AI.model||DEF_MODELS[0])?'selected':''}>${esc(m)}</option>`).join('')}</select>
    <div class="btns" style="margin-top:4px"><button class="btn pri" data-act="aiSave">Mentés + teszt</button><button class="btn danger" data-act="aiDel">Kulcs törlése</button></div>
-   <p class="hint" id="aist">${AI.key?'✅ Kulcs beállítva':'Még nincs kulcs beállítva.'}</p></div>`;
+   <p class="hint" id="aist">${AI.key?'✅ Kulcs beállítva':'Még nincs kulcs beállítva.'}</p>
+   ${AI.key?`<label class="f">Kredit / keret</label>${usageBox(true)}<div class="lims"><label class="f" style="margin:0">Napi limit (kérés)<input class="t" id="airpd" type="number" inputmode="numeric" value="${+AI.rpd||1000}" style="margin-top:6px"></label><label class="f" style="margin:0">Percenkénti limit<input class="t" id="airpm" type="number" inputmode="numeric" value="${+AI.rpm||15}" style="margin-top:6px"></label></div>`:''}</div>`;
   html+=`<div class="card"><h3 style="margin-bottom:12px">Adatok</h3><div class="btns"><button class="btn" data-act="export">⬇️ Mentés</button><button class="btn" data-act="import">⬆️ Visszatöltés</button></div>
    <div style="height:10px"></div><div class="btns"><button class="btn" data-act="demo">✨ Demo</button><button class="btn danger" data-act="reset">🗑️ Minden törlése</button></div>
    <p class="hint">Az adataid csak ezen a telefonon tárolódnak. Időnként készíts mentést!</p></div>`;
@@ -870,7 +894,7 @@ const A={
     try{const t=await gemini(aiContext()+`\n\nFeladat: elemezd az utolsó ${range} napomat. Szerkezet: 1) **Ami jól megy** (konkrét számokkal), 2) **Ahol csúszol** (minták, pl. hét napjai, hétvége, munkaidő), 3) **3 kis lépés a jövő hétre** – nagyon konkrétan. Max 180 szó.`,{system:SYS});
       AN={k:key(today())+'|'+range,t};localStorage.setItem('lendulet.an',JSON.stringify(AN));o.innerHTML=md(t);el.textContent='✨ Új elemzés'}
     catch(e){o.innerHTML='';aiErr(e)}el.disabled=false},
-  aiSave:async(d,el)=>{AI.key=$('#aikey').value.trim();AI.model=$('#aimodel').value;const st=$('#aist');if(!AI.key){toast('Írd be a kulcsot');return}saveAI();el.disabled=true;st.textContent='Kapcsolódás…';
+  aiSave:async(d,el)=>{AI.key=$('#aikey').value.trim();AI.model=$('#aimodel').value;if($('#airpd'))AI.rpd=Math.max(1,+$('#airpd').value||1000);if($('#airpm'))AI.rpm=Math.max(1,+$('#airpm').value||15);const st=$('#aist');if(!AI.key){toast('Írd be a kulcsot');return}saveAI();el.disabled=true;st.textContent='Kapcsolódás…';
     try{const r=await fetch(`${API}/models?pageSize=200`,{headers:{'x-goog-api-key':AI.key}});const j=await r.json();
       if(r.ok&&j.models){AI.models=j.models.filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini/.test(m.name)&&!/(embedding|image|tts|audio|live|vision)/.test(m.name)).map(m=>m.name.replace('models/',''));
         if(AI.models.length&&!AI.models.includes(AI.model))AI.model=pickModel(AI.models);saveAI()}
@@ -953,11 +977,12 @@ const A={
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const f=A[el.dataset.act];if(f){e.stopPropagation();f(el.dataset,el)}});
 document.addEventListener('input',e=>{const el=e.target;
+  if(el.id==='cin'){growCin(el);return}
   if(el.classList.contains('wi')&&W){const x=W.log.ex[+el.dataset.e].sets[+el.dataset.s];x[el.dataset.f]=el.value===''?0:+el.value;persistW();return}
   if(el.classList.contains('pe')&&PE){const ex=PE.exercises[+el.dataset.i],f=el.dataset.f;ex[f]=f==='name'||f==='unit'?el.value:(el.value===''?0:+el.value);if(f==='unit'){PE.title=$('#pdt').value;const sh=$('.sheet'),y=sh.scrollTop;$('#sheet').innerHTML=vDayEdit();sh.scrollTop=y}return}if(!T||!el.classList.contains('ti'))return;const i=+el.dataset.i,x=T.rows[i];x[el.dataset.w]=el.value;
   $('#dd'+i).textContent=x.f&&x.t?fmtH(dur(x.f,x.t)):x.f?'folyamatban…':'';$('#ttot').textContent=fmtH(T.rows.reduce((a,y)=>a+dur(y.f,y.t),0))});
 document.addEventListener('change',e=>{if(e.target.id==='selEx'){selEx=e.target.value;render()}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fname')A.fsave();if(e.key==='Enter'&&e.target.id==='cin')A.chatSend({});if(e.key==='Enter'&&e.target.id==='tnl')A.aiTime({},document.querySelector('[data-act=aiTime]'));if(e.key==='Escape')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fname')A.fsave();if(e.key==='Enter'&&e.target.id==='cin'&&!e.shiftKey&&!e.isComposing){e.preventDefault();A.chatSend({})}if(e.key==='Enter'&&e.target.id==='tnl')A.aiTime({},document.querySelector('[data-act=aiTime]'));if(e.key==='Escape')closeSheet()});
 $('#imp').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.habits))throw 0;S=d;save();render();toast('Visszatöltve ✓')}catch(_){toast('Hibás mentésfájl')}e.target.value=''});
 
 /* swipe down to close sheet */
