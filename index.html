@@ -1029,7 +1029,15 @@ function vCal(){
 }
 let AC=null;
 const ACERR={taken:'Ez a felhasználónév már foglalt.',bad_username:'A felhasználónév 3–24 karakter legyen: kisbetű, szám, _ . - (ékezet nélkül).',bad_password:'A jelszó legalább 6 karakter legyen.',bad_login:'Hibás felhasználónév vagy jelszó.',locked:'Túl sok sikertelen próbálkozás. Próbáld újra 10 perc múlva.',offline:'Nincs internetkapcsolat.'};
-function vAcct(){const reg=AC.mode==='reg',has=S.habits.length>0;
+function vPw(){return `<div class="grab"></div><h2>🔑 Jelszó módosítása</h2><div class="sub">Fiók: <b style="color:var(--txt)">${esc(ACC.u)}</b>. A többi eszközön ezután újra be kell lépni az új jelszóval – az adatok megmaradnak.</div>
+  <form id="acform" onsubmit="return false" style="margin-top:14px">
+  <input type="text" name="username" autocomplete="username" value="${esc(ACC.u)}" hidden>
+  <label class="f">Jelenlegi jelszó</label><input class="t" id="pwo" type="password" autocomplete="current-password">
+  <label class="f">Új jelszó</label><input class="t" id="pwn" type="password" autocomplete="new-password" placeholder="legalább 6 karakter">
+  <label class="f">Új jelszó újra</label><input class="t" id="pwn2" type="password" autocomplete="new-password">
+  <p class="hint" id="acerr" style="color:#F43F5E;min-height:1em"></p>
+  <div class="btns"><button class="btn pri" data-act="acPwGo">Jelszó módosítása</button></div></form>`}
+function vAcct(){if(AC.mode==='pw')return vPw();const reg=AC.mode==='reg',has=S.habits.length>0;
   return `<div class="grab"></div><h2>${reg?'☁️ Regisztráció':'👤 Bejelentkezés'}</h2>
   <div class="sub">${reg?(has?'A mostani adataid (szokások, edzések, futások, alvás) átkerülnek az új fiókodba.':'Hozz létre egy fiókot, hogy bármelyik eszközön elérd az adataidat.'):(has?'Az ezen az eszközön lévő adatok összefésülődnek a fiókodéval – semmi nem vész el.':'Lépj be, és betöltjük a fiókod adatait.')}</div>
   <form id="acform" onsubmit="return false" style="margin-top:14px">
@@ -1044,7 +1052,8 @@ function acctCard(){
   if(!ACC)return `<div class="card acct"><h3>☁️ Fiók</h3><p class="hint" style="margin-top:6px">Most fiók nélkül használod – az adatok csak ezen az eszközön vannak. Regisztrálj, és telefonon meg számítógépen is beléphetsz; a mostani adataid átkerülnek a fiókodba.</p>
     <div class="btns" style="margin-top:10px"><button class="btn pri" data-act="acct" data-v="reg">Regisztráció</button><button class="btn" data-act="acct" data-v="login">Bejelentkezés</button></div></div>`;
   return `<div class="card acct"><h3>👤 ${esc(ACC.u)}</h3><p class="hint" id="acst" style="margin-top:6px">${syncLabel()}</p>
-    <div class="btns" style="margin-top:10px"><button class="btn" data-act="acSync">🔄 Szinkronizálás</button><button class="btn danger" data-act="acOut">Kijelentkezés</button></div></div>`}
+    <div class="btns" style="margin-top:10px"><button class="btn" data-act="acSync">🔄 Szinkronizálás</button><button class="btn danger" data-act="acOut">Kijelentkezés</button></div>
+    <button class="btn undo" data-act="acct" data-v="pw">🔑 Jelszó módosítása</button></div>`}
 function vHabits(){
   let html=`<header class="top"><div><div class="eyebrow">${S.habits.length} szokás</div><h1>Szokások</h1></div><button class="iconbtn" data-act="add" aria-label="Új szokás"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></header>`;
   html+=S.habits.length?`<div class="list" style="margin-bottom:14px">`+S.habits.map(h=>`<div class="mrow" style="--c:${h.color}" data-act="open" data-id="${h.id}"><div class="hemo">${h.emoji}</div>
@@ -1292,7 +1301,7 @@ const A={
   export:()=>{const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`lendulet-mentes-${key(today())}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)},
   import:()=>$('#imp').click(),
   install:async()=>{if(!instEvt)return;instEvt.prompt();await instEvt.userChoice.catch(()=>{});instEvt=null;navx()},
-  acct:(d)=>{AC={mode:d.v||'login'};openSheet(vAcct());setTimeout(()=>$('#acu')?.focus(),250)},
+  acct:(d)=>{AC={mode:d.v||'login'};openSheet(vAcct());setTimeout(()=>($('#acu')||$('#pwo'))?.focus(),250)},
   acGo:async(d,el)=>{const u=$('#acu').value.trim().toLowerCase(),p=$('#acp').value,er=$('#acerr'),reg=AC.mode==='reg';er.textContent='';
     if(reg&&p!==$('#acp2').value){er.textContent='A két jelszó nem egyezik.';return}
     if(!/^[a-z0-9_.-]{3,24}$/.test(u)){er.textContent=reg?ACERR.bad_username:ACERR.bad_login;return}
@@ -1304,13 +1313,21 @@ const A={
       if(SY.st==='ok')toast(reg?'Kész! Az adataid a fiókodban vannak ✓':'Kész! Szinkronizálva ✓')}
     catch(e){er.textContent=ACERR[e.code]||('Hiba: '+e.message);el.disabled=false;el.textContent=reg?'Regisztrálok':'Belépek'}},
   acSync:()=>sync(),
+  acPwGo:async(d,el)=>{const o=$('#pwo').value,n=$('#pwn').value,er=$('#acerr');er.textContent='';
+    if(!o){er.textContent='Írd be a jelenlegi jelszavad.';return}
+    if(n.length<6){er.textContent=ACERR.bad_password;return}
+    if(n!==$('#pwn2').value){er.textContent='A két új jelszó nem egyezik.';return}
+    if(n===o){er.textContent='Az új jelszó ugyanaz, mint a régi.';return}
+    el.disabled=true;el.textContent='Pillanat…';
+    try{await rpc('ld_change_password',{p_token:ACC.t,p_old:o,p_new:n});closeSheet();render();toast('Jelszó megváltoztatva ✓')}
+    catch(e){er.textContent=e.code==='bad_old'?'A jelenlegi jelszó nem jó.':ACERR[e.code]||('Hiba: '+e.message);el.disabled=false;el.textContent='Jelszó módosítása'}},
   acOut:async()=>{if(!ACC)return;if(ACC.dirty)await sync();
     const warn=ACC.dirty?'\n\n⚠️ Az utolsó változtatások még nincsenek feltöltve (nincs net), ezek elvesznek!':'';
     if(!confirm('Kijelentkezel? Az adataid a fiókodban megmaradnak, erről az eszközről viszont törlődnek.'+warn))return;
     const t=ACC.t;ACC=null;saveAcc();rpc('ld_logout',{p_token:t}).catch(()=>{});S={habits:[]};localStorage.setItem(LS,JSON.stringify(S));tab='today';render();toast('Kijelentkeztél')},
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;if(el.tagName==='A')e.preventDefault();const f=A[el.dataset.act];if(f){e.stopPropagation();f(el.dataset,el)}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&AC&&e.target.closest&&e.target.closest('#acform')){e.preventDefault();const b=document.querySelector('[data-act="acGo"]');if(b&&!b.disabled)A.acGo({},b)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&AC&&e.target.closest&&e.target.closest('#acform')){e.preventDefault();const b=document.querySelector('[data-act="acGo"],[data-act="acPwGo"]');if(b&&!b.disabled)A[b.dataset.act]({},b)}});
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==='Escape'&&sheetOpen()){closeSheet();render();return}
   const tg=e.target;if(tg.matches&&tg.matches('input,textarea,select,[contenteditable]')||sheetOpen())return;
