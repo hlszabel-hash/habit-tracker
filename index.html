@@ -119,6 +119,7 @@ h3{font-size:15px;font-weight:700;letter-spacing:-.1px}
 .cdock .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 0 10px;-webkit-overflow-scrolling:touch}
 .cdock .chips::-webkit-scrollbar{display:none}
 .cdock .chips button{flex:none;white-space:nowrap}
+.btn.undo{width:100%;margin-top:10px;background:transparent;border:1px dashed var(--line);color:var(--mut);font-weight:600}
 .cin{display:flex;gap:8px;align-items:flex-end}
 #cin{min-height:52px;max-height:168px;height:52px;padding:14px 16px;resize:none;overflow-y:auto;line-height:1.4;font-size:16px;border-radius:16px}
 .cin .send{height:52px}
@@ -679,7 +680,7 @@ function vGym(){
   const pd=S.plan.days[planSel],dDate=addDays(wsT,planSel),dk=key(dDate),L=wl()[dk];
   if(pd){html+=`<div class="card" style="--c:#F43F5E"><div class="ch"><h3>${esc(pd.title)}</h3><span class="pill">${w+1}. hét</span></div><div class="exl">`+pd.exercises.map(e=>{const a=tgt(e,w),b=tgt(e,w+1),ch=fmtT(a,e.unit)!==fmtT(b,e.unit);
       return `<div class="exi"><div style="min-width:0"><b>${esc(e.name)}</b>${e.note?`<div class="nx">${esc(e.note)}</div>`:''}</div><div><div class="tg">${fmtT(a,e.unit)}</div>${ch&&S.plan.prog!=='off'?`<div class="nx" style="text-align:right">jövő hét: ${fmtT(b,e.unit)}</div>`:''}</div></div>`}).join('')+`</div>
-     <div class="btns" style="margin-top:14px"><button class="btn pri" data-act="workout" data-k="${dk}" ${dDate>t?'disabled style="opacity:.4"':''}>${L&&L.done?'✓ Kész – megnyitás':L&&sessDone(L)?'▶ Folytatás':'▶ Indítás'}</button><button class="btn" data-act="pdayEdit" data-v="${planSel}">✏️ Szerkesztés</button></div></div>`}
+     <div class="btns" style="margin-top:14px"><button class="btn pri" data-act="workout" data-k="${dk}" ${dDate>t?'disabled style="opacity:.4"':''}>${L&&L.done?'✓ Kész – megnyitás':L&&sessDone(L)?'▶ Folytatás':'▶ Indítás'}</button><button class="btn" data-act="pdayEdit" data-v="${planSel}">✏️ Szerkesztés</button></div>${L?`<button class="btn undo" data-act="wundo" data-k="${dk}">↩️ Mégsem csináltam meg</button>`:''}</div>`}
   else html+=`<div class="card empty" style="padding:26px 10px"><div class="big" style="font-size:44px">😌</div><h3>${WDL[planSel][0].toUpperCase()+WDL[planSel].slice(1)}: pihenőnap</h3><p style="margin-bottom:14px">A regeneráció is az edzés része.</p><button class="btn" data-act="pdayEdit" data-v="${planSel}">+ Legyen edzésnap</button></div>`;
   html+=workoutCharts();
   const names=exNames();if(!selEx||!names.includes(selEx))selEx=names[0];
@@ -715,7 +716,8 @@ function vWorkout(){const L=W.log,d=parse(W.k),[b,a]=sessSets(L);
   ${L.ex.map((e,ei)=>`<div class="card wex"><div class="ch"><h3>${esc(e.name)}</h3><span class="sub">cél ${fmtT(e.t,e.unit)}</span></div>
    ${e.sets.map((x,si)=>`<div class="wset ${x.d?'on':''}"><button class="wchk" data-act="wset" data-e="${ei}" data-s="${si}">${x.d?'✓':si+1}</button><input class="wi" type="number" inputmode="numeric" data-e="${ei}" data-s="${si}" data-f="r" value="${x.r}"><span>${e.unit==='mp'?'mp':'ism'}</span><span>×</span><input class="wi" type="number" inputmode="decimal" step="0.5" data-e="${ei}" data-s="${si}" data-f="w" value="${x.w}"><span>kg</span></div>`).join('')}
    <button class="addset" data-act="waddset" data-e="${ei}">+ szett</button></div>`).join('')}
-  <button class="btn pri big2" data-act="wfinish">${L.done?'✓ Mentés':'✓ Edzés befejezése'}</button></div>`}
+  <button class="btn pri big2" data-act="wfinish">${L.done?'✓ Mentés':'✓ Edzés befejezése'}</button>
+  ${wl()[W.k]||L.done?`<button class="btn undo" data-act="wundo" data-k="${W.k}">↩️ Mégsem csináltam meg</button>`:''}</div>`}
 function openWorkout(k,show=true){
   const ex=wl()[k];
   if(ex)W={k,log:JSON.parse(JSON.stringify(ex))};
@@ -819,7 +821,7 @@ function vRunTrain(){const t=today(),tk=key(t);
     html+=`<div class="card" style="--c:#FB923C"><div class="ch"><h3>${esc(rd.title)}</h3><span class="pill" style="background:rgba(251,146,60,.15);color:#fdba74">${KIND[rd.kind]} · ${w+1}. hét</span></div><div class="exl">
     <div class="exi"><div style="min-width:0"><b>Cél</b>${rd.pace?`<div class="nx">tempó: ${esc(rd.pace)}</div>`:''}${rd.note?`<div class="nx">${esc(rd.note)}</div>`:''}</div><div><div class="tg" style="color:#fdba74">${fmtRunT(a)}</div>${S.run.prog!=='off'&&fmtRunT(a)!==fmtRunT(b)?`<div class="nx" style="text-align:right">jövő hét: ${fmtRunT(b)}</div>`:''}</div></div>
     ${L?`<div class="exi"><div><b>Lefutva</b></div><div class="tg" style="color:#34D399">${kg(L.km)} km${L.min?` · ${fmtDur(L.min)} · ${fmtPace(L.min/L.km)}`:''}</div></div>`:''}</div>
-    <div class="btns" style="margin-top:14px"><button class="btn pri" data-act="runlog" data-k="${dk}" ${dD>t?'disabled style="opacity:.4"':''}>${L?'✓ Megnyitás':'▶ Futás naplózása'}</button><button class="btn" data-act="rdayEdit" data-v="${runSel}">✏️ Szerkesztés</button></div></div>`}
+    <div class="btns" style="margin-top:14px"><button class="btn pri" data-act="runlog" data-k="${dk}" ${dD>t?'disabled style="opacity:.4"':''}>${L?'✓ Megnyitás':'▶ Futás naplózása'}</button><button class="btn" data-act="rdayEdit" data-v="${runSel}">✏️ Szerkesztés</button></div>${L?`<button class="btn undo" data-act="rundo" data-k="${dk}">↩️ Mégsem futottam</button>`:''}</div>`}
   else html+=`<div class="card empty" style="padding:26px 10px"><div class="big" style="font-size:44px">😌</div><h3>${cap(WDL[runSel])}: pihenőnap</h3><p style="margin-bottom:14px">${L?`Extra futás: ${kg(L.km)} km`:'Ha mégis futottál, naplózhatod.'}</p><div class="btns"><button class="btn" data-act="runlog" data-k="${dk}" ${dD>t?'disabled style="opacity:.4"':''}>${L?'Megnyitás':'+ Extra futás'}</button><button class="btn" data-act="rdayEdit" data-v="${runSel}">+ Futónap</button></div></div>`;
   html+=runCharts();
   html+=`<div class="card"><h3 style="margin-bottom:6px">Futóterv</h3>
@@ -840,7 +842,7 @@ function vRun(){const rd=runDay(R.k),w=runWeek(R.k),a=rd?rtgt(rd,w):null,d=parse
   <div class="dd" id="rpace">${km&&mn?'tempó: '+fmtPace(mn/km):''}</div></div>
   <label class="f">Hogy ment?</label><div class="qrow">${FEEL.map((e,i)=>`<button data-act="rfeel" data-v="${i+1}" class="${R.feel===i+1?'on':''}">${e}</button>`).join('')}</div>
   <label class="f">Megjegyzés</label><input class="t ri" data-w="note" value="${esc(R.note)}" placeholder="pl. szeles idő, fájt a vádlim">
-  <div style="height:16px"></div><div class="btns">${rl()[R.k]?'<button class="btn danger" data-act="rdel">Törlés</button>':'<span></span>'}<button class="btn pri" data-act="rsave">Mentés</button></div></div>`}
+  <div style="height:16px"></div><div class="btns"><button class="btn pri" data-act="rsave">Mentés</button></div>${rl()[R.k]?`<button class="btn undo" data-act="rundo" data-k="${R.k}">↩️ Mégsem futottam</button>`:''}</div>`}
 function vRunDayEdit(){const n=(w,st)=>`<input class="re" data-w="${w}" type="number" inputmode="decimal" step="${st}" value="${RE[w]}">`;
   return `<h2>${cap(WDL[REwd])} – futás</h2><p class="hint">Az értékek a <b>mostani heti</b> célok – innen számolja tovább a heti növelést.</p>
   <label class="f">Név</label><input class="t" id="rdt" value="${esc(RE.title)}" placeholder="pl. Könnyű futás">
@@ -1174,6 +1176,12 @@ const A={
   rsave:()=>{const k=R.k,km=+String(R.km).replace(',','.'),mn=parseDur(R.dur);if(!km){toast('Add meg a távot (km)');return}const rd=runDay(k),first=!rl()[k];
     rl()[k]={title:rd?rd.title:'Extra futás',w:runWeek(k),t:rd?rtgt(rd,runWeek(k)):null,km,min:mn,feel:R.feel,note:R.note};const h=rHabit();if(h){h.done[k]=1;if(k<h.created)h.created=k}
     if(S.runT&&S.runT.k===k)delete S.runT;save();closeSheet();render();if(first)setTimeout(confetti,200);toast(`${kg(km)} km${mn?' · '+fmtPace(mn/km):''} 🏃`)},
+  wundo:d=>{const k=d.k||W?.k,L=wl()[k];if(!k)return;const nm=L?.title||'aznapi';
+    if(!confirm(`Visszavonod: ${nm} (${parse(k).toLocaleDateString('hu-HU',{month:'long',day:'numeric'})})? A naplózott szettek törlődnek, és nem számít megcsináltnak.`))return;
+    delete wl()[k];const h=wHabit();if(h)delete h.done[k];save();if(W){W=null;closeSheet();$('#rest')?.classList.remove('show');clearInterval(restT)}render();toast('Visszavonva ↩️')},
+  rundo:d=>{const k=d.k||R?.k;if(!k||!rl()[k])return;
+    if(!confirm(`Visszavonod a futást (${parse(k).toLocaleDateString('hu-HU',{month:'long',day:'numeric'})})? Törlődik a naplóból, és nem számít megcsináltnak.`))return;
+    delete rl()[k];const h=rHabit();if(h)delete h.done[k];save();if(R)closeSheet();render();toast('Visszavonva ↩️')},
   rdel:()=>{const k=R.k;delete rl()[k];const h=rHabit();if(h)delete h.done[k];save();closeSheet();render();toast('Törölve')},
   runAI:()=>{F=null;T=null;openSheet(vRunAI())},
   raiChip:d=>{const ta=$('#rai');ta.value=(ta.value.trim()?ta.value.trim()+', ':'')+d.v},
