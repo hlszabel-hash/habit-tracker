@@ -120,6 +120,7 @@ h3{font-size:15px;font-weight:700;letter-spacing:-.1px}
 .cdock .chips::-webkit-scrollbar{display:none}
 .cdock .chips button{flex:none;white-space:nowrap}
 .btn.undo{width:100%;margin-top:10px;background:transparent;border:1px dashed var(--line);color:var(--mut);font-weight:600}
+.hmrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}.hmrow label{display:flex;align-items:center;gap:6px;font-weight:600;font-size:13px;color:var(--mut);min-width:0}.hmrow select{flex:1;min-width:0}
 .cin{display:flex;gap:8px;align-items:flex-end}
 #cin{min-height:52px;max-height:168px;height:52px;padding:14px 16px;resize:none;overflow-y:auto;line-height:1.4;font-size:16px;border-radius:16px}
 .cin .send{height:52px}
@@ -319,6 +320,7 @@ const nowHM=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinute
 const isTime=h=>h.type==='time';
 const dayMin=(h,k)=>(h.log?.[k]||[]).reduce((a,x)=>a+(x.t?dur(x.f,x.t):(k===key(today())?dur(x.f,nowHM()):0)),0);
 const running=(h,k=key(today()))=>(h.log?.[k]||[]).find(x=>x.f&&!x.t);
+const tH=h=>fmtH((+h||0)*60);
 const fmtH=m=>{m=Math.round(m);const h=Math.floor(m/60),r=m%60;return h&&r?`${h}ó ${r}p`:h?`${h} óra`:`${r} perc`};
 const fmtS=m=>{const h=m/60;return (h>=10?Math.round(h):Math.round(h*10)/10).toString().replace('.',',')+'ó'};
 const weekMin=(h,ws)=>{let c=0;for(let i=0;i<7;i++)c+=dayMin(h,key(addDays(ws,i)));return c};
@@ -533,8 +535,8 @@ function aiContext(){
   const t=today(),tk=key(t);
   const lines=S.habits.map(h=>{
     const l14=[...Array(14)].map((_,i)=>{const k=key(addDays(t,i-13));return isTime(h)?Math.round(dayMin(h,k)/6)/10:(h.done[k]?1:0)}).join(isTime(h)?', ':'');
-    if(h.type==='sleep'){const q=sleepStats(h,30),n14=[...Array(14)].map((_,i)=>Math.round(sleepMin(h,key(addDays(t,i-13)))/6)/10).join(', ');return `- ${h.emoji} ${h.name} [alvás, cél ${h.target} óra/éj]: 30 napos átlag ${fmtH(q.avg)} (${q.n} éj), cél elérve ${q.ok} éjjel, átlagos lefekvés ${q.bed}, ébredés ${q.wake}, minőség ${q.q?Math.round(q.q*10)/10+'/5':'nincs'}${h.pend?`, most alszik (${h.pend.b} óta)`:''}. Utolsó 14 éj órái (régi→ma): ${n14}`}
-    if(isTime(h)){const w=workStats(h,30);return `- ${h.emoji} ${h.name} [munkaidő, cél ${h.target} óra/nap, heti ${h.goal} munkanap]: ezen a héten ${fmtH(weekMin(h,weekStart(t)))}, múlt héten ${fmtH(weekMin(h,addDays(weekStart(t),-7)))}, 30 napos átlag ${fmtH(w.avg)}/munkanap (${w.days} munkanap), átlagos kezdés ${w.start}, befejezés ${w.end}, ma eddig ${fmtH(dayMin(h,tk))}${running(h)?' (most is fut)':''}. Utolsó 14 nap órái (régi→ma): ${l14}`}
+    if(h.type==='sleep'){const q=sleepStats(h,30),n14=[...Array(14)].map((_,i)=>Math.round(sleepMin(h,key(addDays(t,i-13)))/6)/10).join(', ');return `- ${h.emoji} ${h.name} [alvás, cél ${tH(h.target)}/éj]: 30 napos átlag ${fmtH(q.avg)} (${q.n} éj), cél elérve ${q.ok} éjjel, átlagos lefekvés ${q.bed}, ébredés ${q.wake}, minőség ${q.q?Math.round(q.q*10)/10+'/5':'nincs'}${h.pend?`, most alszik (${h.pend.b} óta)`:''}. Utolsó 14 éj órái (régi→ma): ${n14}`}
+    if(isTime(h)){const w=workStats(h,30);return `- ${h.emoji} ${h.name} [munkaidő, cél ${tH(h.target)}/nap, heti ${h.goal} munkanap]: ezen a héten ${fmtH(weekMin(h,weekStart(t)))}, múlt héten ${fmtH(weekMin(h,addDays(weekStart(t),-7)))}, 30 napos átlag ${fmtH(w.avg)}/munkanap (${w.days} munkanap), átlagos kezdés ${w.start}, befejezés ${w.end}, ma eddig ${fmtH(dayMin(h,tk))}${running(h)?' (most is fut)':''}. Utolsó 14 nap órái (régi→ma): ${l14}`}
     return `- ${h.emoji} ${h.name} [${goalLabel(h.goal)}]: sorozat ${streak(h)} ${unit(h)}, rekord ${best(h)} ${unit(h)}, célteljesítés 7 nap ${pct(rate(h,7)??0)}, 30 nap ${pct(rate(h,30)??0)}, 90 nap ${pct(rate(h,90)??0)}, ma ${h.done[tk]?'kész':'még nincs kész'}. Utolsó 14 nap (régi→ma, 1=kész): ${l14}`});
   const acc=Array(7).fill(0),cnt=Array(7).fill(0);for(let i=0;i<28;i++){const d=addDays(t,-i),v=dayScore(key(d));if(v!=null){acc[wd(d)]+=v;cnt[wd(d)]++}}
   const wk=`\n\n${planSummary()}\nUtolsó edzések:\n${recentWorkouts(6)}\n\n${runSummary()}\nUtolsó futások:\n${recentRuns(6)}`;
@@ -544,7 +546,7 @@ const AGENT=`
 
 Válaszolj MINDIG JSON-ben: {"reply":"markdown szöveg a felhasználónak","actions":[...]}.
 Ha a felhasználó kér valamit, amit az app meg tud csinálni, tedd az actions tömbbe (több is lehet), és a reply-ban röviden mondd el. Lehetséges action-ök:
-- {"type":"add_habit","name":"rövid név","emoji":"1 emoji","kind":"check" vagy "time","goal":heti napok 1-7,"target":napi órák 1-12 (csak time)}
+- {"type":"add_habit","name":"rövid név","emoji":"1 emoji","kind":"check" vagy "time","goal":heti napok 1-7,"target":napi cél órában, tört is lehet pl. 7.5 = 7 óra 30 perc (csak time)}
 - {"type":"complete_habit","name":"meglévő szokás neve","date":"YYYY-MM-DD"}
 - {"type":"uncomplete_habit","name":"...","date":"YYYY-MM-DD"}
 - {"type":"log_time","name":"munkaidő-szokás neve","date":"YYYY-MM-DD","rows":[{"f":"HH:MM","t":"HH:MM"}]}
@@ -552,7 +554,7 @@ Ha a felhasználó kér valamit, amit az app meg tud csinálni, tedd az actions 
 - {"type":"adjust_workout","request":"mit változtasson a meglévő edzésterven"}
 - {"type":"set_progression","on":true vagy false}
 - {"type":"log_workout","date":"YYYY-MM-DD"} – a terv szerinti aznapi edzést teljesen késznek jelöli
-- {"type":"edit_habit","name":"meglévő szokás neve","new_name":"(opcionális)","emoji":"(opcionális)","goal":(opcionális 1-7),"target":(opcionális órák)}
+- {"type":"edit_habit","name":"meglévő szokás neve","new_name":"(opcionális)","emoji":"(opcionális)","goal":(opcionális 1-7),"target":(opcionális, órában, tört is lehet pl. 1.5)}
 - {"type":"delete_habit","name":"..."} – csak ha kifejezetten kéri; az app megerősítést kér tőle
 - {"type":"log_sleep","date":"YYYY-MM-DD (az ébredés napja)","bed":"HH:MM","wake":"HH:MM","quality":1-5 (opcionális)}
 - {"type":"create_running_plan","description":"a kérés részletes leírása (cél, jelenlegi szint, napok)"}
@@ -564,7 +566,7 @@ async function runActions(acts){const out=[],fh=n=>{n=String(n||'').toLowerCase(
   const dk=v=>/^\d{4}-\d{2}-\d{2}$/.test(v||'')&&v<=key(today())?v:key(today());
   for(const a of acts.slice(0,8)){try{
     if(a.type==='add_habit'){const time=a.kind==='time',slp=a.kind==='sleep',em=[...String(a.emoji||'')].slice(0,2).join('')||(slp?'😴':time?'💼':'✅');
-      S.habits.push({id:uid(),name:String(a.name||'Új szokás').slice(0,40),emoji:em,color:COLORS[S.habits.length%COLORS.length],goal:Math.min(7,Math.max(1,+a.goal||(time?5:7))),type:slp?'sleep':time?'time':'check',target:Math.min(12,Math.max(1,+a.target||8)),created:key(today()),done:{},log:{}});save();out.push(`✅ Új szokás: **${em} ${a.name}**`)}
+      S.habits.push({id:uid(),name:String(a.name||'Új szokás').slice(0,40),emoji:em,color:COLORS[S.habits.length%COLORS.length],goal:Math.min(7,Math.max(1,+a.goal||(time?5:7))),type:slp?'sleep':time?'time':'check',target:Math.min(16,Math.max(.25,Math.round((+a.target||8)*12)/12)),created:key(today()),done:{},log:{}});save();out.push(`✅ Új szokás: **${em} ${a.name}**`)}
     else if(a.type==='complete_habit'||a.type==='uncomplete_habit'){const h=fh(a.name);if(!h){out.push(`⚠️ Nem találom: ${a.name}`);continue}const k=dk(a.date);setDone(h,k,a.type==='complete_habit');out.push(`${a.type==='complete_habit'?'✅ Kipipálva':'↩️ Visszavonva'}: **${h.name}** (${k})`)}
     else if(a.type==='log_time'){const c=fh(a.name),h=c&&isTime(c)?c:S.habits.find(isTime);if(!h){out.push('⚠️ Nincs munkaidő-szokás – előbb hozz létre egyet');continue}const k=dk(a.date),ok=v=>/^\d{1,2}:\d{2}$/.test(v||''),nm=v=>{const[x,y]=v.split(':');return pad(+x)+':'+y};
       const rows=(a.rows||[]).filter(x=>ok(x.f)).map(x=>({f:nm(x.f),t:ok(x.t)?nm(x.t):''}));if(!rows.length){out.push('⚠️ Nem értettem az időpontokat');continue}
@@ -575,7 +577,7 @@ async function runActions(acts){const out=[],fh=n=>{n=String(n||'').toLowerCase(
     else if(a.type==='log_workout'){const k=dk(a.date),pd=planDay(k);if(!pd||!openWorkout(k,false)){out.push('⚠️ Arra a napra nincs edzés a tervben');continue}W.log.ex.forEach(e=>e.sets.forEach(s=>s.d=1));W.log.done=1;persistW();W=null;out.push(`💪 Edzés naplózva: **${pd.title}** (${k})`)}
     else if(a.type==='edit_habit'){const h=fh(a.name);if(!h){out.push(`⚠️ Nem találom: ${a.name}`);continue}const ch=[];
       if(a.new_name){h.name=String(a.new_name).slice(0,40);ch.push('név')}if(a.emoji){h.emoji=[...String(a.emoji)].slice(0,2).join('');ch.push('ikon')}
-      if(a.goal){h.goal=Math.min(7,Math.max(1,+a.goal));ch.push('heti cél: '+goalLabel(h.goal))}if(a.target&&isTime(h)){h.target=Math.min(12,Math.max(1,+a.target));ch.push('napi cél: '+h.target+' óra')}
+      if(a.goal){h.goal=Math.min(7,Math.max(1,+a.goal));ch.push('heti cél: '+goalLabel(h.goal))}if(a.target&&isTime(h)){h.target=Math.min(16,Math.max(.25,Math.round(+a.target*12)/12));ch.push('napi cél: '+tH(h.target))}
       save();out.push(`✏️ **${h.name}** módosítva (${ch.join(', ')||'nincs változás'})`)}
     else if(a.type==='delete_habit'){const h=fh(a.name);if(!h){out.push(`⚠️ Nem találom: ${a.name}`);continue}
       if(confirm(`A coach törölné ezt a szokást: „${h.name}” – az összes adatával együtt. Biztosan törlöd?`)){S.habits=S.habits.filter(x=>x!==h);save();out.push(`🗑️ Törölve: **${h.name}**`)}else out.push(`↩️ Nem töröltem: **${h.name}**`)}
@@ -758,14 +760,14 @@ function vSleep(){const h=byId(SL.id),d=parse(SL.k),m=SL.b&&SL.w?dur(SL.b,SL.w):
   <div class="trow"><div class="tline"><span>Lefekvés</span><input type="time" class="si" data-w="b" value="${SL.b}"><button data-act="snow" data-w="b">Most</button></div>
   <div class="tline"><span>Ébredés</span><input type="time" class="si" data-w="w" value="${SL.w}"><button data-act="snow" data-w="w">Most</button></div></div>
   <label class="f">Milyen volt az alvás?</label><div class="qrow">${QE.map((e,i)=>`<button data-act="sq" data-v="${i+1}" class="${SL.q===i+1?'on':''}">${e}</button>`).join('')}</div>
-  <div class="ttot"><span class="sub">Alvásidő (cél ${h.target} óra)</span><b id="stot">${fmtH(m)}</b></div>
+  <div class="ttot"><span class="sub">Alvásidő (cél ${tH(h.target)})</span><b id="stot">${fmtH(m)}</b></div>
   ${isT&&!h.pend?`<button class="btn" data-act="bedNow" data-id="${h.id}" style="margin-bottom:10px">🌙 Most fekszem le – reggel csak a „Felkeltem” gombot nyomd</button>`:''}
   <div class="btns">${h.sleep?.[SL.k]?'<button class="btn danger" data-act="sdel">Törlés</button>':'<span></span>'}<button class="btn pri" data-act="ssave">Mentés</button></div></div>`}
 function vDetailSleep(h,cal,m){const s=sleepStats(h,30),tk=key(today()),e=h.sleep?.[tk];
-  return `<div style="--c:${h.color}"><div class="dh"><div class="hemo big">${h.emoji}</div><div style="min-width:0"><h2>${esc(h.name)}</h2><div class="sub">Alvás · cél ${h.target} óra / éj</div></div></div>
+  return `<div style="--c:${h.color}"><div class="dh"><div class="hemo big">${h.emoji}</div><div style="min-width:0"><h2>${esc(h.name)}</h2><div class="sub">Alvás · cél ${tH(h.target)} / éj</div></div></div>
   <button class="btn pri big2" data-act="sleep" data-id="${h.id}" data-k="${tk}" style="margin-bottom:14px">😴 Múlt éjjel: ${e?fmtH(sleepMin(h,tk)):'még nincs beírva'} – szerkesztés</button>
   <div class="kpis"><div class="kpi"><div class="l">Átlag alvás</div><div class="v" style="color:var(--c)">${fmtS(s.avg)}</div><div class="d">utolsó 30 nap, ${s.n} éj</div></div>
-  <div class="kpi"><div class="l">Cél elérve</div><div class="v">${s.ok}/${s.n}</div><div class="d">éjszaka ≥ ${h.target} óra</div></div>
+  <div class="kpi"><div class="l">Cél elérve</div><div class="v">${s.ok}/${s.n}</div><div class="d">éjszaka ≥ ${tH(h.target)}</div></div>
   <div class="kpi"><div class="l">Átlagos lefekvés</div><div class="v">🌙 ${s.bed}</div><div class="d">ébredés: ${s.wake}</div></div>
   <div class="kpi"><div class="l">Alvásminőség</div><div class="v">${s.q?QE[Math.round(s.q)-1]:'–'}</div><div class="d">${s.q?(Math.round(s.q*10)/10+'').replace('.',',')+' / 5':'még nincs értékelés'}</div></div></div>
   <div class="card"><div class="ch"><h3>Alvásidő</h3><span class="sub">óra · utolsó 30 éj</span></div>${sleepChart(h,30)}</div>
@@ -896,7 +898,7 @@ function vToday(){
     if(h.type==='sleep'){const e=h.sleep?.[k],m=sleepMin(h,k),pend=h.pend&&isToday&&!e;
       return `<div class="hcard ${e?'done':''}" style="--c:${h.color}" data-act="open" data-id="${h.id}"><div class="hrow">
       <div class="hemo">${h.emoji}</div><div class="hinfo"><div class="hname">${esc(h.name)}</div>
-      <div class="hsub">${e?`${e.b} – ${e.w}${e.q?' · '+QE[e.q-1]:''}`:pend?`<span class="run"></span>${h.pend.b} óta alszol`:`cél ${h.target} óra`}</div></div>
+      <div class="hsub">${e?`${e.b} – ${e.w}${e.q?' · '+QE[e.q-1]:''}`:pend?`<span class="run"></span>${h.pend.b} óta alszol`:`cél ${tH(h.target)}`}</div></div>
       <button class="tbtn" data-act="${pend?'wake':'sleep'}" data-id="${h.id}" data-k="${k}">${e?fmtS(m):pend?'☀️ Felkeltem':'+ Alvás'}</button></div></div>`}
     if(h.type==='run'){const rd=runDay(k),L=rl()[k];
       return `<div class="hcard ${h.done[k]?'done':''}" style="--c:${h.color}" data-act="${rd||L?'runlog':'trainRun'}" data-k="${k}"><div class="hrow">
@@ -906,7 +908,7 @@ function vToday(){
     if(isTime(h)){const m=dayMin(h,k),run=running(h,k),wm=weekMin(h,ws);
       return `<div class="hcard ${m||run?'done':''}" style="--c:${h.color}" data-act="open" data-id="${h.id}"><div class="hrow">
       <div class="hemo">${h.emoji}</div><div class="hinfo"><div class="hname">${esc(h.name)}</div>
-      <div class="hsub">${run?`<span class="run"></span>${run.f} óta fut`:`⏱ ${fmtH(wm)} a héten`} · cél ${h.target}ó/nap</div></div>
+      <div class="hsub">${run?`<span class="run"></span>${run.f} óta fut`:`⏱ ${fmtH(wm)} a héten`} · cél ${tH(h.target)}/nap</div></div>
       <button class="tbtn" data-act="time" data-id="${h.id}">${m?fmtS(m):'+ Idő'}</button></div></div>`}
     return `<div class="hcard ${h.done[k]?'done':''}" style="--c:${h.color}" data-act="open" data-id="${h.id}"><div class="hrow">
     <div class="hemo">${h.emoji}</div><div class="hinfo"><div class="hname">${esc(h.name)}</div>
@@ -1028,14 +1030,14 @@ function vDetail(h){
 }
 function vDetailTime(h,cal,m){
   const t=today(),tk=key(t),ws=weekStart(t),w=workStats(h,30),all=Object.keys(h.log||{}).reduce((a,k)=>a+dayMin(h,k),0),wm=weekMin(h,ws),wt=h.target*h.goal*60;
-  return `<div style="--c:${h.color}"><div class="dh"><div class="hemo big">${h.emoji}</div><div style="min-width:0"><h2>${esc(h.name)}</h2><div class="sub">Munkaidő · ${h.target} óra/nap · heti ${h.goal} nap</div></div></div>
+  return `<div style="--c:${h.color}"><div class="dh"><div class="hemo big">${h.emoji}</div><div style="min-width:0"><h2>${esc(h.name)}</h2><div class="sub">Munkaidő · ${tH(h.target)}/nap · heti ${h.goal} nap</div></div></div>
   <button class="btn pri big2" data-act="time" data-id="${h.id}" data-k="${tk}" style="margin-bottom:14px">⏱ Mai idő: ${fmtH(dayMin(h,tk))} – szerkesztés</button>
-  <div class="kpis"><div class="kpi"><div class="l">Ezen a héten</div><div class="v" style="color:var(--c)">${fmtS(wm)}</div><div class="d">${Math.round(wm/wt*100)}% a heti ${h.target*h.goal}ó célból</div></div>
+  <div class="kpis"><div class="kpi"><div class="l">Ezen a héten</div><div class="v" style="color:var(--c)">${fmtS(wm)}</div><div class="d">${Math.round(wm/wt*100)}% a heti ${tH(h.target*h.goal)} célból</div></div>
   <div class="kpi"><div class="l">Átlag / munkanap</div><div class="v">${fmtS(w.avg)}</div><div class="d">utolsó 30 nap, ${w.days} nap</div></div>
   <div class="kpi"><div class="l">Átlagos kezdés</div><div class="v">🌅 ${w.start}</div><div class="d">befejezés: ${w.end}</div></div>
   <div class="kpi"><div class="l">Összesen</div><div class="v">${Math.round(all/60)}ó</div><div class="d">${Object.keys(h.log||{}).length} munkanap</div></div></div>
   <div class="card"><div class="ch"><h3>Napi órák</h3><span class="sub">óra · utolsó 30 nap</span></div>${dayHoursChart(h,30)}</div>
-  <div class="card"><div class="ch"><h3>Heti órák</h3><span class="sub">óra · 12 hét · cél ${h.target*h.goal}ó</span></div>${weekHoursChart(h,12)}</div>
+  <div class="card"><div class="ch"><h3>Heti órák</h3><span class="sub">óra · 12 hét · cél ${tH(h.target*h.goal)}</span></div>${weekHoursChart(h,12)}</div>
   <div class="card"><div class="calh"><button class="iconbtn" data-act="cal" data-d="-1">‹</button><b>${m.toLocaleDateString('hu-HU',{year:'numeric',month:'long'})}</b><button class="iconbtn" data-act="cal" data-d="1" ${calOff>=0?'disabled style="opacity:.3"':''}>›</button></div><div class="cal">${cal}</div>
   <p class="hint">Koppints egy napra az órák beírásához.</p></div>
   <div class="card"><div class="ch"><h3>Utolsó 26 hét</h3><span class="sub">sötétebb = több óra</span></div><div class="hgrid">${habitGrid(h,26)}</div></div>
@@ -1061,7 +1063,7 @@ function vForm(){
   <label class="f">Ikon</label><div class="emojis">${EMOJIS.map(e=>`<button data-act="femoji" data-v="${e}" class="${e===F.emoji?'on':''}">${e}</button>`).join('')}</div>
   <label class="f">Szín</label><div class="colors">${COLORS.map(c=>`<button data-act="fcolor" data-v="${c}" class="${c===F.color?'on':''}" style="background:${c}"></button>`).join('')}</div>
   ${F.type==='workout'||F.type==='run'?`<p class="hint">${F.type==='run'?'🏃 Futóterv-szokás':'🏋️ Edzésterv-szokás'} – a részleteket az Edzés fülön szerkesztheted.</p><div style="display:none">`:'<label class="f">Típus</label><div class="typ" style="grid-template-columns:1fr 1fr 1fr">'}<button data-act="ftype" data-v="check" class="${!F.type||F.type==='check'?'on':''}">✅ Pipálós</button><button data-act="ftype" data-v="time" class="${F.type==='time'?'on':''}">⏱ Munkaidő</button><button data-act="ftype" data-v="sleep" class="${F.type==='sleep'?'on':''}">😴 Alvás</button></div>
-  ${F.type==='time'||F.type==='sleep'?`<label class="f">${F.type==='sleep'?'Alvás cél':'Napi cél'} – <span id="tlab" style="text-transform:none">${F.target} óra</span></label><div class="goals g6">${[...Array(12)].map((_,i)=>`<button data-act="ftarget" data-v="${i+1}" class="${i+1===F.target?'on':''}">${i+1}</button>`).join('')}</div>`:''}
+  ${F.type==='time'||F.type==='sleep'?`<label class="f">${F.type==='sleep'?'Alvás cél':'Napi cél'} – <span id="tlab" style="text-transform:none">${tH(F.target)}</span></label><div class="hmrow"><label><select class="t" id="ftH">${[...Array(17)].map((_,i)=>`<option value="${i}" ${i===Math.floor(Math.round(F.target*12)*5/60)?'selected':''}>${i}</option>`).join('')}</select><span>óra</span></label><label><select class="t" id="ftM">${[...Array(12)].map((_,i)=>`<option value="${i*5}" ${i*5===Math.round(F.target*12)*5%60?'selected':''}>${i*5}</option>`).join('')}</select><span>perc</span></label></div>`:''}
   <label class="f">${F.type==='time'?'Munkanapok hetente':'Heti cél'} – <span id="glab" style="text-transform:none">${goalLabel(F.goal)}</span></label><div class="goals">${[1,2,3,4,5,6,7].map(g=>`<button data-act="fgoal" data-v="${g}" class="${g===F.goal?'on':''}">${g}</button>`).join('')}</div>
   <div style="height:24px"></div><button class="btn pri" data-act="fsave">${F.id?'Mentés':'Hozzáadás'}</button>`;
 }
@@ -1115,7 +1117,7 @@ const A={
   aiHabit:async(d,el)=>{const txt=$('#fname').value.trim();if(!txt){toast('Írd be, mit szeretnél (pl. „többet akarok olvasni”)');return}F.name=txt;if(!AI.key)return aiErr(new Error('nokey'));
     el.disabled=true;el.textContent='✨ Gondolkodom…';
     try{const r=await gemini(`A felhasználó új szokást szeretne felvenni ebben a szokáskövetőben. Leírása: "${txt}".\nAdj vissza JSON-t: {"name": rövid, konkrét magyar szokásnév max 30 karakter (pl. "20 perc olvasás"), "emoji": pontosan egy ezek közül: ${EMOJIS.join(' ')}, "type": "check" vagy "time" (time csak ha munkaidőt/órákat akar mérni), "goal": heti hány nap 1-7 (reális kezdésnek), "target": napi órák 1-12 (csak time esetén, egyébként 8), "tip": egy rövid magyar mondat, hogyan tartsa meg}`,{json:true});
-      F.name=String(r.name||txt).slice(0,40);if(EMOJIS.includes(r.emoji))F.emoji=r.emoji;F.type=r.type==='time'?'time':'check';F.goal=Math.min(7,Math.max(1,+r.goal||7));F.target=Math.min(12,Math.max(1,+r.target||8));F.tip=r.tip||'';openSheet(vForm())}
+      F.name=String(r.name||txt).slice(0,40);if(EMOJIS.includes(r.emoji))F.emoji=r.emoji;F.type=r.type==='time'?'time':'check';F.goal=Math.min(7,Math.max(1,+r.goal||7));F.target=Math.min(16,Math.max(.25,Math.round((+r.target||8)*12)/12));F.tip=r.tip||'';openSheet(vForm())}
     catch(e){el.disabled=false;el.textContent='✨ AI kitölti a többit a név alapján';aiErr(e)}},
   aiTime:async(d,el)=>{const txt=$('#tnl').value.trim();if(!txt){toast('Írd le, mikor dolgoztál');return}if(!AI.key)return aiErr(new Error('nokey'));el.disabled=true;el.textContent='…';
     try{const r=await gemini(`Alakítsd a magyar szöveget munkaidő-szakaszokká. Csak JSON: {"rows":[{"f":"HH:MM","t":"HH:MM"}]} 24 órás formátumban. Munkakontextus: a délutáni órák 12 felett vannak ("fél 6" → 17:30, "1-től" délután → 13:00, "negyed 9" → 08:15, "háromnegyed 5" → 16:45, "fél 1" → 12:30). Ha nincs vége, "t": "". Szöveg: "${txt}"`,{json:true});
@@ -1259,7 +1261,7 @@ document.addEventListener('input',e=>{const el=e.target;
   if(el.classList.contains('wi')&&W){const x=W.log.ex[+el.dataset.e].sets[+el.dataset.s];x[el.dataset.f]=el.value===''?0:+el.value;persistW();return}
   if(el.classList.contains('pe')&&PE){const ex=PE.exercises[+el.dataset.i],f=el.dataset.f;ex[f]=f==='name'||f==='unit'?el.value:(el.value===''?0:+el.value);if(f==='unit'){PE.title=$('#pdt').value;const sh=$('.sheet'),y=sh.scrollTop;$('#sheet').innerHTML=vDayEdit();sh.scrollTop=y}return}if(!T||!el.classList.contains('ti'))return;const i=+el.dataset.i,x=T.rows[i];x[el.dataset.w]=el.value;
   $('#dd'+i).textContent=x.f&&x.t?fmtH(dur(x.f,x.t)):x.f?'folyamatban…':'';$('#ttot').textContent=fmtH(T.rows.reduce((a,y)=>a+dur(y.f,y.t),0))});
-document.addEventListener('change',e=>{if(e.target.classList.contains('re')&&RE){RE[e.target.dataset.w]=e.target.value}if(e.target.id==='selEx'){selEx=e.target.value;render()}});
+document.addEventListener('change',e=>{if((e.target.id==='ftH'||e.target.id==='ftM')&&F){const v=+$('#ftH').value+(+$('#ftM').value)/60;F.target=v>0?v:5/60;$('#tlab').textContent=tH(F.target)}if(e.target.classList.contains('re')&&RE){RE[e.target.dataset.w]=e.target.value}if(e.target.id==='selEx'){selEx=e.target.value;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='fname')A.fsave();if(e.key==='Enter'&&e.target.id==='cin'&&!e.shiftKey&&!e.isComposing){e.preventDefault();A.chatSend({})}if(e.key==='Enter'&&e.target.id==='tnl')A.aiTime({},document.querySelector('[data-act=aiTime]'));if(e.key==='Escape')closeSheet()});
 $('#imp').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const d=JSON.parse(await f.text());if(!Array.isArray(d.habits))throw 0;S=d;save();render();toast('Visszatöltve ✓')}catch(_){toast('Hibás mentésfájl')}e.target.value=''});
 
