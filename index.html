@@ -382,7 +382,7 @@ const goalLabel=g=>g===7?'Minden nap':`Heti ${g}×`;
 /* ---------- state ---------- */
 const LS='lendulet.v1';
 let S;try{S=JSON.parse(localStorage.getItem(LS))||{habits:[]}}catch(e){S={habits:[]}}
-const ACK='lendulet.acct';let ACC=null;try{ACC=JSON.parse(localStorage.getItem(ACK))}catch(e){}
+const GK='lendulet.guest',ACK='lendulet.acct';let ACC=null;try{ACC=JSON.parse(localStorage.getItem(ACK))}catch(e){}
 const saveAcc=()=>ACC?localStorage.setItem(ACK,JSON.stringify(ACC)):localStorage.removeItem(ACK);
 const save=()=>{localStorage.setItem(LS,JSON.stringify(S));if(ACC){ACC.dirty=(ACC.dirty||0)+1;saveAcc();schedSync()}};
 const SB_URL='https://wtqktrowoygixclddvff.supabase.co/rest/v1/rpc/',SB_KEY='sb_publishable_I18dj44VNwep3ILp-bMfmw_ngLXZk0n';
@@ -1039,7 +1039,7 @@ function vPw(){return `<div class="grab"></div><h2>🔑 Jelszó módosítása</h
   <div class="btns"><button class="btn pri" data-act="acPwGo">Jelszó módosítása</button></div></form>`}
 function vAcct(){if(AC.mode==='pw')return vPw();const reg=AC.mode==='reg',has=S.habits.length>0;
   return `<div class="grab"></div><h2>${reg?'☁️ Regisztráció':'👤 Bejelentkezés'}</h2>
-  <div class="sub">${reg?(has?'A mostani adataid (szokások, edzések, futások, alvás) átkerülnek az új fiókodba.':'Hozz létre egy fiókot, hogy bármelyik eszközön elérd az adataidat.'):(has?'Az ezen az eszközön lévő adatok összefésülődnek a fiókodéval – semmi nem vész el.':'Lépj be, és betöltjük a fiókod adatait.')}</div>
+  <div class="sub">${reg?(has?'A mostani adataid (szokások, edzések, futások, alvás) átkerülnek az új fiókodba.':'Hozz létre egy fiókot, hogy bármelyik eszközön elérd az adataidat.'):(has?'Belépés után csak a fiókod szokásai és adatai látszanak. Az ezen az eszközön lévő, fiók nélküli adatokat félreteszem, és kijelentkezéskor visszajönnek.':'Lépj be, és betöltjük a fiókod adatait.')}</div>
   <form id="acform" onsubmit="return false" style="margin-top:14px">
   <label class="f">Felhasználónév</label><input class="t" id="acu" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="24" placeholder="pl. abel_01">
   <label class="f">Jelszó</label><input class="t" id="acp" name="password" type="password" autocomplete="${reg?'new-password':'current-password'}" placeholder="${reg?'legalább 6 karakter':''}">
@@ -1308,9 +1308,13 @@ const A={
     if(reg&&p.length<6){er.textContent=ACERR.bad_password;return}
     el.disabled=true;el.textContent='Pillanat…';
     try{const r=await rpc(reg?'ld_register':'ld_login',{p_username:u,p_password:p});
-      ACC={u:r.username,t:r.token,base:null,dirty:S.habits.length||S.plan||S.run?1:0};saveAcc();closeSheet();
-      toast(reg?'Fiók létrehozva, adatok feltöltése… ☁️':'Belépve, szinkronizálás… ☁️');render();await sync();render();
-      if(SY.st==='ok')toast(reg?'Kész! Az adataid a fiókodban vannak ✓':'Kész! Szinkronizálva ✓')}
+      if(reg){ACC={u:r.username,t:r.token,base:null,dirty:S.habits.length||S.plan||S.run?1:0};saveAcc();closeSheet();
+        toast('Fiók létrehozva, adatok feltöltése… ☁️');render();await sync();render();if(SY.st==='ok')toast('Kész! Az adataid a fiókodban vannak ✓')}
+      else{const g=await rpc('ld_get',{p_token:r.token});
+        // guest data is put aside (comes back on logout), the account's own data is shown
+        if(S.habits.length||S.plan||S.run)localStorage.setItem(GK,JSON.stringify(S));
+        S=g.data&&Array.isArray(g.data.habits)?g.data:{habits:[]};localStorage.setItem(LS,JSON.stringify(S));
+        ACC={u:r.username,t:r.token,base:g.updated_at,dirty:0};saveAcc();closeSheet();tab='today';sel=today();render();toast(`Belépve: ${r.username} ✓`)}}
     catch(e){er.textContent=ACERR[e.code]||('Hiba: '+e.message);el.disabled=false;el.textContent=reg?'Regisztrálok':'Belépek'}},
   acSync:()=>sync(),
   acPwGo:async(d,el)=>{const o=$('#pwo').value,n=$('#pwn').value,er=$('#acerr');er.textContent='';
@@ -1321,10 +1325,10 @@ const A={
     el.disabled=true;el.textContent='Pillanat…';
     try{await rpc('ld_change_password',{p_token:ACC.t,p_old:o,p_new:n});closeSheet();render();toast('Jelszó megváltoztatva ✓')}
     catch(e){er.textContent=e.code==='bad_old'?'A jelenlegi jelszó nem jó.':ACERR[e.code]||('Hiba: '+e.message);el.disabled=false;el.textContent='Jelszó módosítása'}},
-  acOut:async()=>{if(!ACC)return;if(ACC.dirty)await sync();
+  acOut:async()=>{const gb=localStorage.getItem(GK);if(!ACC)return;if(ACC.dirty)await sync();
     const warn=ACC.dirty?'\n\n⚠️ Az utolsó változtatások még nincsenek feltöltve (nincs net), ezek elvesznek!':'';
-    if(!confirm('Kijelentkezel? Az adataid a fiókodban megmaradnak, erről az eszközről viszont törlődnek.'+warn))return;
-    const t=ACC.t;ACC=null;saveAcc();rpc('ld_logout',{p_token:t}).catch(()=>{});S={habits:[]};localStorage.setItem(LS,JSON.stringify(S));tab='today';render();toast('Kijelentkeztél')},
+    if(!confirm('Kijelentkezel? Az adataid a fiókodban megmaradnak, de erről az eszközről eltűnnek'+(gb?' – helyettük a fiók nélküli adataid jönnek vissza.':'.')+warn))return;
+    const t=ACC.t;ACC=null;saveAcc();rpc('ld_logout',{p_token:t}).catch(()=>{});let gs=null;try{gs=JSON.parse(gb)}catch(e){}S=gs&&Array.isArray(gs.habits)?gs:{habits:[]};localStorage.setItem(LS,JSON.stringify(S));localStorage.removeItem(GK);tab='today';render();toast('Kijelentkeztél')},
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;if(el.tagName==='A')e.preventDefault();const f=A[el.dataset.act];if(f){e.stopPropagation();f(el.dataset,el)}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&AC&&e.target.closest&&e.target.closest('#acform')){e.preventDefault();const b=document.querySelector('[data-act="acGo"],[data-act="acPwGo"]');if(b&&!b.disabled)A[b.dataset.act]({},b)}});
