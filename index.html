@@ -454,7 +454,9 @@ function best(h){
 const unit=h=>h.goal===7?'nap':'hét';
 function rate(h,N,end=today()){let days=0,d=0;for(let i=0;i<N;i++){const k=key(addDays(end,-i));if(h.created>k)break;days++;if(h.done[k])d++}return days?Math.min(1,d/(days*h.goal/7)):null}
 function dayScore(k){let exp=0,d=0;for(const h of S.habits){if(h.created>k)continue;exp+=h.goal/7;if(h.done[k])d++}return exp?Math.min(1,d/exp):null}
-function dayRatio(k){const a=S.habits.filter(h=>h.created<=k);return a.length?a.filter(h=>h.done[k]).length/a.length:0}
+// plan habits (workout/run/box) don't count on their rest days unless done anyway
+const isRest=(h,k)=>!h.done[k]&&((h.type==='workout'&&S.plan&&!planDay(k))||(h.type==='run'&&S.run&&!runDay(k))||(h.type==='box'&&S.box&&!boxDay(k)));
+function dayRatio(k){const a=S.habits.filter(h=>h.created<=k&&!isRest(h,k));return a.length?a.filter(h=>h.done[k]).length/a.length:0}
 
 /* ---------- svg pieces ---------- */
 const prevR={};
@@ -512,7 +514,7 @@ function heatmap(fn,weeks,color,compact=false){
   if(!compact)[0,2,4,6].forEach(d=>s+=`<text class="ax" x="0" y="${ot+d*(cs+g)+cs*.75}">${WD[d]}</text>`);
   return `<svg class="chart" viewBox="0 0 340 ${H}">${s}</svg>`;
 }
-const hv=(h,k)=>{if(h.type==='sleep'){const m=sleepMin(h,k);return m?Math.max(.15,Math.min(1,m/((h.target||8)*60))):(h.created<=k?0:null)}if(isTime(h)){const m=dayMin(h,k);return m?Math.max(.15,Math.min(1,m/((h.target||8)*60))):(h.created<=k?0:null)}return h.done[k]?1:(h.created<=k?0:null)};
+const hv=(h,k)=>{if(h.type==='sleep'){const m=sleepMin(h,k);return m?Math.max(.15,Math.min(1,m/((h.target||8)*60))):(h.created<=k?0:null)}if(isTime(h)){const m=dayMin(h,k);return m?Math.max(.15,Math.min(1,m/((h.target||8)*60))):(h.created<=k?0:null)}return h.done[k]?1:(h.created<=k&&!isRest(h,k)?0:null)};
 const habitGrid=(h,w=22)=>heatmap(k=>hv(h,k),w,h.color,true);
 function vbars(vals,labels,color,target,fmt=v=>v){
   const W=340,H=160,pl=28,pt=14,pb=20,N=vals.length,mx=Math.max(target||0,...vals,1),st=mx>24?10:2,top=Math.ceil(mx/st)*st;
@@ -1085,10 +1087,10 @@ function vToday(){
   const h=new Date().getHours(),greet=h<10?'Jó reggelt':h<18?'Szép napot':'Szép estét';
   let html=`<header class="top"><div><div class="eyebrow">${sel.toLocaleDateString('hu-HU',{weekday:'long',month:'long',day:'numeric'})}</div><h1>${isToday?greet+' 👋':'Visszatekintés'}</h1></div><button class="iconbtn" data-act="add" aria-label="Új szokás"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></header>`;
   if(!S.habits.length)return html+emptyState();
-  const act=S.habits.filter(h=>h.created<=k),done=act.filter(h=>h.done[k]).length,p=act.length?done/act.length:0;
+  const act=S.habits.filter(h=>h.created<=k),cnt=act.filter(h=>!isRest(h,k)),done=cnt.filter(h=>h.done[k]).length,p=cnt.length?done/cnt.length:act.length?1:0;
   const msg=!act.length?'Ezen a napon még nem volt szokásod':p===1?'Tökéletes nap! 🎉':p>=.5?'Jó úton jársz, csak így tovább!':done?'Szép kezdés, hajrá!':'Ma is számít minden lépés.';
   const tot=S.habits.reduce((a,h)=>a+Math.max(0,streak(h)),0),bestH=[...S.habits].sort((a,b)=>streak(b)-streak(a))[0];
-  html+=`<div class="card hero"><div class="ringwrap">${ring('main',p,128,13,'url(#gAcc)')}<div class="rc"><div><b>${Math.round(p*100)}%</b><span>${done} / ${act.length} kész</span></div></div></div>
+  html+=`<div class="card hero"><div class="ringwrap">${ring('main',p,128,13,'url(#gAcc)')}<div class="rc"><div><b>${Math.round(p*100)}%</b><span>${done} / ${cnt.length} kész</span></div></div></div>
   <div><div class="msg">${msg}</div><div class="sub">${bestH&&streak(bestH)?`🔥 Leghosszabb sorozat: <b style="color:var(--txt)">${streak(bestH)} ${unit(bestH)}</b> · ${esc(bestH.name)}`:'Pipálj ki valamit, és indul a sorozat!'}</div></div></div>`;
   html+=`<div class="strip">`+[...Array(7)].map((_,i)=>{const d=addDays(t,i-6),dk=key(d);
     return `<button class="day ${dk===k?'on':''}" data-act="sel" data-k="${dk}"><span>${WD[wd(d)]}</span>${ring('d'+dk,dayRatio(dk),36,4,'url(#gAcc)',`<text x="18" y="22" text-anchor="middle" class="rt">${d.getDate()}</text>`)}</button>`}).join('')+`</div>`;
@@ -1097,7 +1099,7 @@ function vToday(){
     if(h.type==='workout'){const pd=planDay(k),L=wl()[k],[b,a]=sessSets(L);
       return `<div class="hcard ${h.done[k]?'done':''}" style="--c:${h.color}" data-act="${pd?'workout':'tab'}" data-k="${k}" data-v="train"><div class="hrow">
       <div class="hemo">${h.emoji}</div><div class="hinfo"><div class="hname">${pd?esc(pd.title):esc(h.name)}</div>
-      <div class="hsub">${pd?`${pd.exercises.length} gyakorlat · ${weekIdx(k)+1}. hét`:S.plan?'Pihenőnap 😌':'Nincs még edzésterv – koppints'} · ${wc}/${h.goal} a héten</div></div>
+      <div class="hsub">${pd?`${pd.exercises.length} gyakorlat · ${weekIdx(k)+1}. hét`:S.plan?'Pihenőnap 😌 – nem számít bele':'Nincs még edzésterv – koppints'} · ${wc}/${h.goal} a héten</div></div>
       ${pd?`<button class="tbtn" data-act="workout" data-k="${k}">${h.done[k]?'✓':L&&b?`${b}/${a}`:'▶'}</button>`:''}</div></div>`}
     if(h.type==='sleep'){const e=h.sleep?.[k],m=sleepMin(h,k),pend=h.pend&&isToday&&!e;
       return `<div class="hcard ${e?'done':''}" style="--c:${h.color}" data-act="open" data-id="${h.id}"><div class="hrow">
@@ -1107,12 +1109,12 @@ function vToday(){
     if(h.type==='box'){const bd=boxDay(k);
       return `<div class="hcard ${h.done[k]?'done':''}" style="--c:${h.color}" data-act="trainBox"><div class="hrow">
       <div class="hemo">${h.emoji}</div><div class="hinfo"><div class="hname">${bd?esc(bd.title):esc(h.name)}</div>
-      <div class="hsub">${!bd&&S.box?'Pihenőnap 😌 · ':''}${st?`🔥 ${st} ${unit(h)}`:'Új sorozat'} · ${wc}/${h.goal} a héten</div></div>
+      <div class="hsub">${!bd&&S.box?'Pihenőnap 😌 – nem számít bele · ':''}${st?`🔥 ${st} ${unit(h)}`:'Új sorozat'} · ${wc}/${h.goal} a héten</div></div>
       <button class="chk" data-act="bchk" data-k="${k}" aria-label="Kipipál">${CHECK}</button></div></div>`}
     if(h.type==='run'){const rd=runDay(k),L=rl()[k];
       return `<div class="hcard ${h.done[k]?'done':''}" style="--c:${h.color}" data-act="${rd||L?'runlog':'trainRun'}" data-k="${k}"><div class="hrow">
       <div class="hemo">${h.emoji}</div><div class="hinfo"><div class="hname">${rd?esc(rd.title):esc(h.name)}</div>
-      <div class="hsub">${rd?`${fmtRunT(rtgt(rd,runWeek(k)))} · ${runWeek(k)+1}. hét`:S.run?'Pihenőnap 😌':'Nincs még futóterv – koppints'}</div></div>
+      <div class="hsub">${rd?`${fmtRunT(rtgt(rd,runWeek(k)))} · ${runWeek(k)+1}. hét`:S.run?'Pihenőnap 😌 – nem számít bele':'Nincs még futóterv – koppints'}</div></div>
       ${rd||L?`<button class="tbtn" data-act="runlog" data-k="${k}">${L?kg(L.km)+' km':'▶'}</button>`:''}</div></div>`}
     if(isTime(h)){const m=dayMin(h,k),run=running(h,k),wm=weekMin(h,ws);
       return `<div class="hcard ${m||run?'done':''}" style="--c:${h.color}" data-act="open" data-id="${h.id}"><div class="hrow">
@@ -1309,7 +1311,7 @@ const A={
   sel:d=>{sel=parse(d.k);render()},
   selgo:d=>{sel=parse(d.k);tab='today';render();scrollTo({top:0})},
   toggle:d=>{const h=byId(d.id),k=key(sel),on=!h.done[k];setDone(h,k,on);buzz(on?[10,30,15]:8);
-    const act=S.habits.filter(x=>x.created<=k);render();if(on&&act.every(x=>x.done[k])){setTimeout(confetti,250);toast('Minden kész! 🎉')}},
+    const act=S.habits.filter(x=>x.created<=k&&!isRest(x,k));render();if(on&&act.every(x=>x.done[k])){setTimeout(confetti,250);toast('Minden kész! 🎉')}},
   open:d=>{detailId=d.id;calOff=0;F=null;openSheet(vDetail(byId(d.id)))},
   calt:d=>{const h=byId(detailId);if(isTime(h)){A.time({id:h.id,k:d.k});return}if(h.type==='sleep'){A.sleep({id:h.id,k:d.k});return}setDone(h,d.k,!h.done[d.k]);buzz(8);rerenderDetail();render()},
   cal:d=>{calOff=Math.min(0,calOff+ +d.d);rerenderDetail()},
