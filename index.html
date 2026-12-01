@@ -301,8 +301,12 @@ canvas.confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:non
   #view{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;align-items:stretch;grid-auto-flow:row}
   #view>.card:not(.hero):not(.aicard):not(.acct):not(.empty){display:flex;flex-direction:column}
   #view>*{grid-column:1/-1}
-  #view>.card:not(.hero):not(.aicard):not(.acct):not(.empty){grid-column:auto}
+  #view>.card:not(.hero):not(.aicard):not(.acct):not(.empty):not(.wide){grid-column:auto}
   #view>.card.acct{grid-column:auto}
+  #view>.card.wide{grid-column:1/-1}
+  #view>.card.hp>.sub{margin-top:auto!important;padding-top:10px}
+  .wide .exs{display:grid;grid-template-columns:1fr 1fr;gap:2px 28px}.wide .rank{display:grid;grid-template-columns:1fr 1fr;gap:14px 28px}
+  .wide .clist{columns:2;column-gap:28px}.wide .citem{break-inside:avoid}.wide .clegend{grid-template-columns:repeat(3,1fr)}
   #view>.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
   .kpis{grid-template-columns:repeat(4,1fr)}
   header.top{margin-bottom:24px}
@@ -768,10 +772,10 @@ function vGym(){
   else html+=`<div class="card empty" style="padding:26px 10px"><div class="big" style="font-size:44px">😌</div><h3>${WDL[planSel][0].toUpperCase()+WDL[planSel].slice(1)}: pihenőnap</h3><p style="margin-bottom:14px">A regeneráció is az edzés része.</p><button class="btn" data-act="pdayEdit" data-v="${planSel}">+ Legyen edzésnap</button></div>`;
   html+=workoutCharts();
   const names=exNames();if(!selEx||!names.includes(selEx))selEx=names[0];
+  html+=exSummaryCard();
   if(selEx){const H=exHist(selEx),last=H[H.length-1],first=H[0],bestW=H.length?Math.max(...H.map(p=>p.w)):0,u=x=>x.w>0?kg(x.w)+' kg × '+x.r:x.r+' '+(x.u==='mp'?'mp':'ism');
     html+=`<div class="card"><div class="ch"><h3>Gyakorlat fejlődése</h3></div><select class="t" id="selEx" style="margin-bottom:12px;padding:12px 14px">${names.map(n=>`<option ${n===selEx?'selected':''}>${esc(n)}</option>`).join('')}</select>
     ${last?.w>0?'<div class="sub" style="margin:-4px 0 6px">Becsült max. erő (1RM) – a súly és az ismétlés együtt</div>':''}${progLine(H,'#F43F5E',last?.w>0?'kg':(last?.u==='mp'?'mp':'ism'))}${H.length>=2?`<div class="hint">Kezdés: <b>${u(first)}</b> → most: <b>${u(last)}</b>${bestW>0?` · rekord: <b>${kg(bestW)} kg</b>`:''}</div>`:''}</div>`}
-  html+=exSummaryCard();
   html+=`<div class="card"><h3 style="margin-bottom:6px">Terv</h3>
    <div class="toggle" data-act="progToggle"><div><b>Automatikus növelés</b><div class="sub">Hetente +ismétlés, a maximumnál +súly</div></div><div class="sw ${S.plan.prog!=='off'?'on':''}"></div></div>
    <button class="btn pri" data-act="planAdjust">✨ Gemini igazítsa a teljesítményemhez</button><div style="height:10px"></div>
@@ -996,8 +1000,8 @@ function vBoxTrain(){const t=today(),tk=key(t);
   else html+=`<div class="card empty" style="padding:26px 10px"><div class="big" style="font-size:44px">${dn?'🥊':'😌'}</div><h3>${cap(WDL[boxSel])}: pihenőnap</h3><p style="margin-bottom:14px">${dn?'Extra edzés megcsinálva ✓':'Ha mégis edzettél, kipipálhatod.'}</p><div class="btns">${chk('+ Extra edzés')}<button class="btn" data-act="bdayEdit" data-v="${boxSel}">+ Box nap</button></div></div>`;
   html+=`<div class="card"><div class="ch"><h3>📅 Heti terv</h3><span class="sub">${days} nap/hét</span></div><div class="exl">`+[...Array(7)].map((_,i)=>{const b=S.box.days[i],ok=bDone(key(addDays(wsT,i)));
     return b?`<div class="exi" data-act="bsel" data-v="${i}" style="cursor:pointer"><div style="min-width:0"><b>${cap(WDL[i])} – ${esc(b.title)}</b>${b.note?`<div class="nx">${esc(b.note)}</div>`:''}</div><div class="tg" style="color:${ok?'#34D399':'#7dd3fc'}">${ok?'✓':BKIND[b.kind]}</div></div>`:''}).join('')+`</div></div>`;
-  html+=comboCard();
   html+=boxCharts();
+  html+=comboCard();
   html+=`<div class="card"><h3 style="margin-bottom:10px">Box terv</h3>
    <button class="btn pri" data-act="boxAdjust">✨ Gemini igazítsa az edzéseimhez</button><div style="height:10px"></div>
    <div class="btns"><button class="btn" data-act="boxAI">✨ Új terv</button><button class="btn" data-act="boxImport">📥 Import</button></div><div style="height:10px"></div>
@@ -1059,7 +1063,7 @@ let comboLvl='kezdo';
 function comboChips(c,big){return c.split('-').map(t=>{const n=t.replace('t',''),body=t.endsWith('t');
   return PUNCH[n]?`<span class="cn ${big?'big':''}">${n}${body?'<i>test</i>':''}</span>`:DEF[t]?`<span class="cn d ${big?'big':''}">${DEF[t][0]}</span>`:''}).join('<span class="cs">·</span>')}
 function comboCard(){
-  return `<div class="card combos"><div class="ch"><h3>🥊 Kombinációk</h3><span class="sub">${COMBOS.length} kombó</span></div>
+  return `<div class="card combos wide"><div class="ch"><h3>🥊 Kombinációk</h3><span class="sub">${COMBOS.length} kombó</span></div>
   <div class="clegend">${Object.entries(PUNCH).map(([k,v])=>`<div><span class="cn">${k}</span><b>${v[0]}</b><small>${v[1]}</small></div>`).join('')}</div>
   <div class="clegend def">${Object.entries(DEF).map(([k,v])=>`<div><span class="cn d">${v[0]}</span><small>${v[1]}</small></div>`).join('')}<div><span class="cn">3<i>test</i></span><small>az ütés testre megy (nem fejre)</small></div></div>
   <p class="hint" style="margin:8px 0 12px">Alapállás: bal láb elöl. Ha balos vagy (jobb láb elöl), minden fordítva: az 1-es a jobb kezed, a 2-es a bal.</p>
@@ -1074,7 +1078,7 @@ function exSummary(){const inPlan=new Set();Object.values(S.plan?.days||{}).forE
     o.n++;o.sets+=ds.length;o.unit=e.unit==='mp'?'mp':'ism';ds.forEach(x=>{o.reps+=+x.r||0;o.vol+=(+x.r||0)*(+x.w||0);o.best=Math.max(o.best,+x.w||0)});o.last=k}));
   return[...m.values()].sort((a,b)=>(b.plan-a.plan)||(b.n-a.n)||a.name.localeCompare(b.name,'hu'))}
 function exSummaryCard(){const L=exSummary();if(!L.length)return '';const pc=L.filter(x=>x.plan).length,tot=L.reduce((a,x)=>a+x.n,0);
-  return `<div class="card"><div class="ch"><h3>📋 Gyakorlatonként</h3><span class="sub">${pc} a tervben · ${tot} alkalom</span></div><div class="exs">`+L.map(x=>{const q=x.last?parse(x.last):null;
+  return `<div class="card wide"><div class="ch"><h3>📋 Gyakorlatonként</h3><span class="sub">${pc} a tervben · ${tot} alkalom</span></div><div class="exs">`+L.map(x=>{const q=x.last?parse(x.last):null;
     return `<button class="exsr" data-act="exPick" data-v="${esc(x.name)}"><div style="min-width:0"><b>${esc(x.name)}</b>${x.plan?'':' <span class="pill" style="font-size:10px">régi</span>'}
       <div class="nx">${x.n?`${x.sets} szett · ${x.unit==='mp'?fmtSec(x.reps)+' idő':x.reps+' ism'}${x.vol?` · ${fmtVol(x.vol)}`:''}${x.best?` · rekord ${kg(x.best)} kg`:''}${q?` · utoljára ${q.getMonth()+1}.${pad(q.getDate())}.`:''}`:'Még nem csináltad'}</div></div>
       <div class="exc">${x.n}<small>×</small></div></button>`}).join('')+`</div></div>`}
@@ -1160,8 +1164,8 @@ function vStats(){
   let dist=S.habits.map(h=>({c:h.color,e:h.emoji,n:h.name,v:dates.filter(d=>h.done[key(d)]).length})).sort((a,b)=>b.v-a.v);
   html+=`<div class="card"><div class="ch"><h3>Megoszlás</h3><span class="sub">${range} nap pipái</span></div>${donut(dist)}</div>`;
   html+=`<div class="card"><div class="ch"><h3>Heti pipák</h3><span class="sub">utolsó 12 hét</span></div>${stackedWeeks(12)}</div>`;
-  html+=`<div class="card"><div class="ch"><h3>Aktivitás</h3><span class="sub">utolsó 20 hét</span></div>${heatmap(dayScore,20,'#34D399')}</div>`;
-  html+=`<div class="card"><div class="ch"><h3>Sorozatok</h3><span class="sub">jelenlegi vs. rekord</span></div><div class="rank">`+S.habits.map(h=>{const st=streak(h),b=best(h);
+  html+=`<div class="card wide"><div class="ch"><h3>Aktivitás</h3><span class="sub">utolsó 20 hét</span></div>${heatmap(dayScore,20,'#34D399')}</div>`;
+  html+=`<div class="card wide"><div class="ch"><h3>Sorozatok</h3><span class="sub">jelenlegi vs. rekord</span></div><div class="rank">`+S.habits.map(h=>{const st=streak(h),b=best(h);
    return `<div class="rrow" style="--c:${h.color}" data-act="open" data-id="${h.id}"><div class="hemo">${h.emoji}</div><div style="flex:1;min-width:0">
    <div class="rtop"><div class="hname" style="font-size:14px">${esc(h.name)}</div><span>🔥 ${st} / 🏆 ${b} ${unit(h)}</span></div><div class="rbar"><i style="width:100%;opacity:.2"></i><i style="width:${b?st/b*100:0}%"></i></div></div></div>`}).join('')+`</div></div>`;
   const rk=S.habits.map(h=>({h,r:rate(h,range)??0})).sort((a,b)=>b.r-a.r);
