@@ -1,4 +1,4 @@
-const CACHE = 'lendulet-v13';
+const CACHE = 'lendulet-v14';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', e => {

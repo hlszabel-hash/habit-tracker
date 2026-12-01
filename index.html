@@ -129,6 +129,20 @@ h3{font-size:15px;font-weight:700;letter-spacing:-.1px}
 .btimer .rbar i{background:#38BDF8;transition:width .2s linear}
 .btimer.work{background:linear-gradient(180deg,rgba(244,63,94,.2),rgba(244,63,94,.04));border-color:rgba(244,63,94,.45)}.btimer.work .btph{color:#fb7185}.btimer.work .rbar i{background:#F43F5E}
 .btimer.rest .btph{color:#34D399}.btimer.rest .rbar i{background:#34D399}.btimer.end .btph{color:#A3E635}
+.cn{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 7px;border-radius:9px;background:rgba(56,189,248,.16);color:#7dd3fc;font-weight:800;font-size:15px;position:relative}
+.cn i{font-style:normal;font-size:9px;font-weight:700;margin-left:3px;color:#bae6fd;opacity:.85}
+.cn.d{background:rgba(52,211,153,.14);color:#6ee7b7;font-size:12px}
+.cn.big{min-width:54px;height:54px;font-size:28px;border-radius:14px}.cn.d.big{font-size:16px;padding:0 12px}
+.cs{color:var(--mut);margin:0 3px;font-weight:800}
+.clegend{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;margin-top:4px}
+.clegend>div{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center}.clegend b{font-size:13.5px}.clegend small{grid-column:2;color:var(--mut);font-size:11.5px;line-height:1.3}
+.clegend.def{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.clegend.def>div{grid-template-columns:auto 1fr}.clegend.def small{grid-column:auto}
+.citem{border-bottom:1px solid var(--line);padding:10px 2px}.citem:last-child{border-bottom:0}
+.citem summary{list-style:none;cursor:pointer}.citem summary::-webkit-details-marker{display:none}
+.citem .cc{display:flex;align-items:center;flex-wrap:wrap;gap:2px;margin-bottom:6px}
+.citem summary b{font-size:15px}.citem summary .nx{font-size:12.5px;color:var(--mut);margin-top:2px;line-height:1.4}
+.citem p{margin-top:8px;font-size:13.5px;line-height:1.5;color:#cfd3df}
+.btc{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px;min-height:58px;margin:4px 0 10px}
 .exs{display:flex;flex-direction:column;gap:2px}
 .exsr{display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:10px 4px;border-bottom:1px solid var(--line);width:100%}
 .exsr:last-child{border-bottom:0}.exsr b{font-size:14.5px}
@@ -978,7 +992,7 @@ function boxCharts(){const st=trainingStats(),days=Object.keys(S.box?.days||{}).
 function vBoxTrain(){const t=today(),tk=key(t);
   const timerBtn=`<button class="btn" data-act="boxTimer" style="width:100%;margin-bottom:14px">⏱ Menetidőzítő${BT?' · fut':''}</button>`;
   if(!S.box)return timerBtn+`<div class="card empty"><div class="big">🥊</div><h2>Még nincs box tervd</h2><p>A Gemini összerakja a szintedhez (technika, zsákolás, árnyékbox, kondi), vagy importáld / állítsd össze. A menetek számát hétről hétre magától növeli, minden 4. hét könnyített. Az edzéshez beépített menetidőzítő jár hangjelzéssel.</p>
-   <button class="btn pri" data-act="boxAI">✨ Box terv Geminivel</button><div style="height:10px"></div><button class="btn" data-act="boxImport">📥 Importálás (szöveg / JSON)</button><div style="height:10px"></div><button class="btn" data-act="boxManual">✍️ Összeállítom magam</button></div>`;
+   <button class="btn pri" data-act="boxAI">✨ Box terv Geminivel</button><div style="height:10px"></div><button class="btn" data-act="boxImport">📥 Importálás (szöveg / JSON)</button><div style="height:10px"></div><button class="btn" data-act="boxManual">✍️ Összeállítom magam</button></div>`+comboCard();
   const s=boxStats(),wsT=weekStart(t),w=boxWeek(tk),days=Object.keys(S.box.days).length,tr=boxWeekR(wsT),pr=boxWeekR(addDays(wsT,-7));
   let html=timerBtn+`<div class="kpis"><div class="kpi"><div class="l">Ezen a héten</div><div class="v" style="color:${BCOL}">${boxWeekN(wsT)}/${days}</div><div class="d">edzés · ${tr} menet${pr?` (múlt hét ${pr})`:''}</div></div>
    <div class="kpi"><div class="l">Összes menet</div><div class="v">🥊 ${s.rounds}</div><div class="d">${s.tot} edzés</div></div>
@@ -993,6 +1007,7 @@ function vBoxTrain(){const t=today(),tk=key(t);
     ${L?`<div class="exi"><div><b>Megcsinálva</b></div><div class="tg" style="color:#34D399">${L.rounds} menet · ${fmtS(L.min)}</div></div>`:''}</div>
     <div class="btns" style="margin-top:14px"><button class="btn pri" data-act="boxlog" data-k="${dk}" ${dD>t?'disabled style="opacity:.4"':''}>${L?'✓ Megnyitás':'▶ Edzés indítása'}</button><button class="btn" data-act="bdayEdit" data-v="${boxSel}">✏️ Szerkesztés</button></div>${L?`<button class="btn undo" data-act="bundo" data-k="${dk}">↩️ Mégsem csináltam meg</button>`:''}</div>`}
   else html+=`<div class="card empty" style="padding:26px 10px"><div class="big" style="font-size:44px">😌</div><h3>${cap(WDL[boxSel])}: pihenőnap</h3><p style="margin-bottom:14px">${L?`Extra edzés: ${L.rounds} menet`:'Ha mégis edzettél, naplózhatod.'}</p><div class="btns"><button class="btn" data-act="boxlog" data-k="${dk}" ${dD>t?'disabled style="opacity:.4"':''}>${L?'Megnyitás':'+ Extra edzés'}</button><button class="btn" data-act="bdayEdit" data-v="${boxSel}">+ Box nap</button></div></div>`;
+  html+=comboCard();
   html+=boxCharts();
   html+=`<div class="card"><h3 style="margin-bottom:6px">Box terv</h3>
    <div class="toggle" data-act="boxProg"><div><b>Automatikus növelés</b><div class="sub">Hetente + menet a maximumig, minden 4. hét könnyített</div></div><div class="sw ${S.box.prog!=='off'?'on':''}"></div></div>
@@ -1013,9 +1028,10 @@ function btState(){const now=BT.paused?BT.pausedAt:Date.now();let e=(now-BT.star
 const PHL={prep:'Felkészülés',work:'Menet',rest:'Pihenő',end:'Vége! 🎉'};
 function vBoxTimer(){const on=!!BT&&(!BX||BT.k===BX.k),st=on?btState():null;
   if(!on)return `<div class="btimer idle"><div class="exg"><label>Menetek<input class="bi" data-w="rounds" type="number" inputmode="numeric" min="1" value="${BX.rounds}"></label><label>Menet (perc)<input class="bi" data-w="roundMin" type="number" inputmode="decimal" step="0.5" min="0.5" value="${BX.roundMin}"></label><label>Pihenő (mp)<input class="bi" data-w="rest" type="number" inputmode="numeric" step="10" min="0" value="${BX.rest}"></label></div>
+    <div class="toggle" data-act="bcall" style="margin:0 0 12px"><div><b>🗣️ Kombók bemondása</b><div class="sub">Menet közben 7 mp-enként kiír és felolvas egy kombót (${CLVL[comboLvl]})</div></div><div class="sw ${BX.call?'on':''}"></div></div>
     <button class="btn pri big2" data-act="btStart">▶ Időzítő indítása</button><p class="hint" style="text-align:center">Gong a menet elején és végén, rövid jelzés 10 mp-cel a menet vége előtt. Közben a képernyő nem alszik el.</p></div>`;
   return `<div class="btimer ${st.ph}"><div class="btph" id="btph">${PHL[st.ph]}</div><div class="btt" id="btt">${fmtSec(st.left)}</div>
-    <div class="btr" id="btr">${st.ph==='end'?`${BT.rounds} menet kész`:`${st.r}. menet / ${BT.rounds}`}</div><div class="rbar"><i id="btbar" style="width:${Math.round(st.frac*100)}%"></i></div>
+    ${BT.call?`<div class="btc" id="btc">${st.ph==='work'&&BT.combo?comboChips(BT.combo,true):''}</div>`:''}<div class="btr" id="btr">${st.ph==='end'?`${BT.rounds} menet kész`:`${st.r}. menet / ${BT.rounds}`}</div><div class="rbar"><i id="btbar" style="width:${Math.round(st.frac*100)}%"></i></div>
     <div class="btns" style="margin-top:14px">${st.ph==='end'?'<button class="btn" data-act="btStop">Időzítő bezárása</button>':`<button class="btn" data-act="btPause">${BT.paused?'▶ Folytatás':'⏸ Szünet'}</button><button class="btn danger" data-act="btStop">■ Leállítás</button>`}</div></div>`}
 function vBox(){const d=parse(BX.k),isT=BX.k===key(today()),bd=boxDay(BX.k);
   return `<div style="--c:${BCOL}"><div class="dh"><div class="hemo" style="--c:${BCOL}">🥊</div><div style="min-width:0"><h2>${esc(BX.title)}</h2><div class="sub">${d.toLocaleDateString('hu-HU',{weekday:'long',month:'long',day:'numeric'})}${bd?` · cél ${fmtBoxT(btgt(bd,boxWeek(BX.k)))}`:''}</div></div></div>
@@ -1029,6 +1045,8 @@ function vBox(){const d=parse(BX.k),isT=BX.k===key(today()),bd=boxDay(BX.k);
 setInterval(()=>{if(!BT)return;const st=btState(),k=st.ph+st.r,sec=Math.ceil(st.left);
   if(k!==BT.last){if(BT.last){if(st.ph==='work'){bell(1);buzz([300])}else if(st.ph==='rest'){bell(2);buzz([150,80,150])}else if(st.ph==='end'){bell(3);buzz([400,150,400,150,400]);keepAwake(false)}}BT.last=k;BT.ls=sec;
     if(BX&&BX.k===BT.k){BX.done=Math.max(+BX.done||0,st.done);const i=$('#bdone');if(i)i.value=BX.done;const bb=$('#btbox');if(bb)bb.innerHTML=vBoxTimer()}return}
+  if(BT.call&&st.ph==='work'&&BX&&BX.k===BT.k){const idx=Math.floor((BT.work-st.left)/7),ck=st.r+'_'+idx;
+    if(ck!==BT.ck&&st.left>3){BT.ck=ck;const L=COMBOS.filter(x=>x.l===BT.lvl&&x.c!==BT.combo);const c=L[Math.floor(Math.random()*L.length)];if(c){BT.combo=c.c;const e=$('#btc');if(e)e.innerHTML=comboChips(c.c,true);sayCombo(c.c)}}}
   if(sec!==BT.ls){BT.ls=sec;if((st.ph==='prep'||st.ph==='rest')&&sec<=3&&sec>0)tone(880,.12);if(st.ph==='work'&&sec===10){tone(1320,.08);tone(1320,.08,.15)}}
   const t=$('#btt');if(t&&BX&&BX.k===BT.k){t.textContent=fmtSec(st.left);const b=$('#btbar');if(b)b.style.width=Math.round(st.frac*100)+'%'}},200);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&BT&&!BT.paused&&btState().ph!=='end')keepAwake(true)});
@@ -1056,6 +1074,51 @@ async function aiGenBox(desc){const r=await gemini(`Készíts személyre szabott
 async function aiAdjustBox(req=''){const w=boxWeek(key(today()));
   const r=await gemini(`A felhasználó jelenlegi box terve (a mostani heti célokkal):\n${boxSummary()}\n\nUtolsó edzései:\n${recentBox(12)}\n\n${req?`Kérése: "${req}"\n`:''}Igazítsd a tervet a teljesítményéhez (megcsinált menetek, érzés, kihagyások alapján). Az értékek a MOSTANI hétre vonatkozzanak. Csak JSON: {"reply":"rövid magyar összefoglaló mit és miért változtattál, felsorolással, **félkövér** kulcsszavakkal", ${BOX_SCHEMA.slice(1)}`,{json:true,system:BCOACH});
   const p=normBox({...r,start:null},w);p.start=S.box.start;p.prog=S.box.prog;setBox(p);return r.reply||'A box terv frissítve.'}
+
+// ---- combos (orthodox stance: left foot forward)
+const PUNCH={1:['Jab','bal egyenes – az elöl lévő kéz'],2:['Kroszt','jobb egyenes – a hátsó, erős kéz'],3:['Bal horog','oldalról, az elöl lévő kézzel'],4:['Jobb horog','oldalról, a hátsó kézzel'],5:['Bal felütés','alulról felfelé, elöl lévő kéz'],6:['Jobb felütés','alulról felfelé, hátsó kéz']};
+const DEF={K:['Kitérés','fejjel oldalra az ütés elől'],A:['Alábukás','térdből lebukás a horog alatt'],H:['Hátralépés','kilépsz az ütőtávolságból'],B:['Blokk','kesztyűvel/alkarral felfogod'],F:['Elfordulás','az elöl lévő lábon fordulsz ki szögbe']};
+const COMBOS=[
+ {l:'kezdo',c:'1',n:'Jab',u:'Távolság mérése, ritmus, minden kombó kezdete.',w:'A leggyorsabb és legbiztonságosabb ütés: közel van a célhoz, alig nyit védekezésben. Ezzel méred a távolságot és zavarod az ellenfél látását.'},
+ {l:'kezdo',c:'1-1',n:'Dupla jab',u:'Ha az ellenfél hátralép, utoléred; előrehaladáshoz.',w:'Az első jab mér és zavar, a második közben előrelépsz – így bejutsz a távolságba úgy, hogy közben végig takar a kezed.'},
+ {l:'kezdo',c:'1-2',n:'Jab – kroszt',u:'A legfontosabb kombó, ezt gyakorold a legtöbbet.',w:'A jab eltakarja a látást és lefoglalja a védekezést, a mögötte érkező 2-es a csípő és a hátsó láb fordulásából jön, ez az egyik legerősebb ütésed.'},
+ {l:'kezdo',c:'1-1-2',n:'Dupla jab – kroszt',u:'Ha az ellenfél már számít az 1-2-re.',w:'Megtöri a megszokott ritmust: a második jabnál az ellenfél még a kroszttól védekezik, ezért a valódi 2-es jobban betalál.'},
+ {l:'kezdo',c:'1-2-3',n:'Jab – kroszt – bal horog',u:'Klasszikus hármas, a horog a guard mellett megy be.',w:'A 2-es után a súlyod az elöl lévő lábon van, a csípő visszafordul – ebből a bal horog magától jön, nem kell újra lendületet venni. A horog oldalról jön, ahol a guard nyitott.'},
+ {l:'kezdo',c:'2-3-2',n:'Kroszt – horog – kroszt',u:'Folyamatos, erős sorozat közepes távolságból.',w:'A csípő oda-vissza fordul: minden ütés felhúzza a következőt. Jó zsákon az erő és a forgás gyakorlásához.'},
+ {l:'kezdo',c:'1-2-H',n:'Jab – kroszt – hátralépés',u:'Ütés után ne maradj ott – a legfontosabb szokás.',w:'Kezdőknél a leggyakoribb hiba, hogy ütés után ütőtávban maradnak. A hátralépéssel kikerülsz az ellenfél visszaütése elől.'},
+ {l:'kezdo',c:'1-6',n:'Jab – jobb felütés',u:'Ha az ellenfél a jab alatt lehajol vagy előredől.',w:'Aki a jab elől lebukik, épp a felütés útjába hajol. Közelebbi távolságot kíván, ezért a jabbal lépj be.'},
+ {l:'halado',c:'1-2-3-2',n:'Klasszikus négyes',u:'Tartós nyomás, az ellenfél nem tud visszaütni.',w:'Bal–jobb–bal–jobb: mindig a másik kéz üt, így nincs szünet, és a végén újra középre érkezik az erős egyenes.'},
+ {l:'halado',c:'1-2-5-2',n:'Felütés középen',u:'Ha az ellenfél szorosan, zártan védekezik.',w:'Zárt guard mellett az egyenesek a kesztyűt érik, de a felütés alulról a karok között megy be. Utána a 2-es újra egyenesen jön.'},
+ {l:'halado',c:'3t-3',n:'Horog testre – horog fejre',u:'Leviszi a védekezést, aztán a fej nyitott.',w:'A testütés után az ellenfél ösztönösen leengedi a könyökét. Ugyanazzal a kézzel azonnal fejre ütve épp oda érkezel, ahonnan elvette a kezét.'},
+ {l:'halado',c:'1-2-3t',n:'Fejre kettő, testre egy',u:'A fejre ütések után a máj tájéka nyitott.',w:'Két fejre ütés után az ellenfél felfelé védekezik. A bal horog a test jobb oldalára (máj) nagyon hatásos és nehezen látható.'},
+ {l:'halado',c:'2t-3',n:'Kroszt testre – horog fejre',u:'Szintváltás: lent kezdesz, fent fejezed be.',w:'Testre ütéshez lehajolsz, ettől az ellenfél lefelé figyel. Felegyenesedés közben a bal horog fejre érkezik, amikor nem számít rá.'},
+ {l:'halado',c:'6-3-2',n:'Felütés – horog – kroszt',u:'Közelharcra, ha szorosan egymás előtt álltok.',w:'Közelről az egyenesek nem férnek el. A jobb felütés felnyitja a fejet, a bal horog oldalról jön, a 2-es zárja le, amikor kilépsz egy kicsit.'},
+ {l:'halado',c:'5-6-3-2',n:'Közelharci sorozat',u:'Ha sarokba vagy kötélhez szorítod az ellenfelet.',w:'Két felütés középen, aztán horog oldalról és egyenes: minden irányból jön ütés, nehéz egyszerre mindet védeni.'},
+ {l:'halado',c:'1-2-3-4',n:'Négy ütés mindkét horoggal',u:'Erő- és állóképesség-fejlesztés zsákon.',w:'A két horog egymás után sok forgást kíván: jól edzi a törzset és az egyensúlyt. Élesben ritkábban, zsákon nagyon hasznos.'},
+ {l:'vedekezes',c:'K-2',n:'Kitérés – kroszt',u:'Az ellenfél jabjára válasz.',w:'Ha a jab elől kifelé (jobbra) kitérsz, a jobb kezed épp a jab fölött tud visszaütni. Az ellenfél keze ilyenkor még kint van, nem tud védekezni.'},
+ {l:'vedekezes',c:'1-2-K-2',n:'Ütés – kitérés – kontra',u:'Ütés után az ellenfél visszaüt – te kitérsz és kontrázol.',w:'A legtöbben a kombód végén azonnal visszaütnek. Ha erre számítasz és kitérsz, ők maradnak nyitva, és a 2-esed betalál.'},
+ {l:'vedekezes',c:'A-3-2',n:'Alábukás – horog – kroszt',u:'Az ellenfél horgára válasz.',w:'A horog alatt térdből lebukva felállás közben a súly áttolódik, ebből erős bal horog jön, utána a 2-es. A lebukás egyben fel is tölti az ütést.'},
+ {l:'vedekezes',c:'1-2-3-A-3-2',n:'Hosszú sor alábukással',u:'Haladó: támadás, védekezés, újratámadás egy menetben.',w:'Az 1-2-3 után az ellenfél horoggal válaszol. Alábukod, és rögtön újra támadsz – így a védekezés is a támadás része.'},
+ {l:'vedekezes',c:'H-2',n:'Hátralépés – kroszt',u:'Ha az ellenfél berohan vagy nagyot lép előre.',w:'A hátralépéssel az ellenfél ütése rövid lesz, ő viszont belesétál a te egyenesedbe. Jó távolságtartó kontra.'},
+ {l:'vedekezes',c:'B-3-2',n:'Blokk – horog – kroszt',u:'Ha az ellenfél bal horgát blokkolod.',w:'Blokk után az ellenfél oldala egy pillanatra nyitott. Azonnal visszaütve nem ad időt neki visszahúzni a kezét.'},
+ {l:'vedekezes',c:'1-2-F-2',n:'Ütés – elfordulás – kroszt',u:'Ha sarokba szorultál vagy ki akarsz jönni szögből.',w:'Az elöl lévő lábon kifordulva új szögbe kerülsz: te látod az ellenfelet, ő neked csak az oldalát. Innen egyenest ütsz, amíg ő megfordul.'},
+];
+const CLVL={kezdo:'🟢 Kezdő',halado:'🟠 Haladó',vedekezes:'🛡️ Védekezés + kontra'};
+let comboLvl='kezdo';
+function comboChips(c,big){return c.split('-').map(t=>{const n=t.replace('t',''),body=t.endsWith('t');
+  return PUNCH[n]?`<span class="cn ${big?'big':''}">${n}${body?'<i>test</i>':''}</span>`:DEF[t]?`<span class="cn d ${big?'big':''}">${DEF[t][0]}</span>`:''}).join('<span class="cs">·</span>')}
+function comboCard(){
+  return `<div class="card combos"><div class="ch"><h3>🥊 Kombinációk</h3><span class="sub">${COMBOS.length} kombó</span></div>
+  <div class="clegend">${Object.entries(PUNCH).map(([k,v])=>`<div><span class="cn">${k}</span><b>${v[0]}</b><small>${v[1]}</small></div>`).join('')}</div>
+  <div class="clegend def">${Object.entries(DEF).map(([k,v])=>`<div><span class="cn d">${v[0]}</span><small>${v[1]}</small></div>`).join('')}<div><span class="cn">3<i>test</i></span><small>az ütés testre megy (nem fejre)</small></div></div>
+  <p class="hint" style="margin:8px 0 12px">Alapállás: bal láb elöl. Ha balos vagy (jobb láb elöl), minden fordítva: az 1-es a jobb kezed, a 2-es a bal.</p>
+  <div class="seg">${Object.entries(CLVL).map(([k,v])=>`<button class="${comboLvl===k?'on':''}" data-act="clvl" data-v="${k}">${v}</button>`).join('')}</div>
+  <div class="clist">${COMBOS.filter(x=>x.l===comboLvl).map(x=>`<details class="citem"><summary><div class="cc">${comboChips(x.c)}</div><b>${esc(x.n)}</b><div class="nx">${esc(x.u)}</div></summary><p>💡 <b>Miért jó?</b> ${esc(x.w)}</p></details>`).join('')}</div>
+  <p class="hint">Tipp: egy menetben csak 1–2 kombóra figyelj, lassan és pontosan, aztán gyorsíts. Az időzítőben bekapcsolhatod, hogy menet közben kombókat mondjon be.</p></div>`}
+const SPK={1:'egy',2:'kettő',3:'három',4:'négy',5:'öt',6:'hat'};
+function sayCombo(c){try{if(!('speechSynthesis'in window))return;const txt=c.split('-').map(t=>DEF[t]?DEF[t][0]:(SPK[t.replace('t','')]||'')+(t.endsWith('t')?' test':'')).join(', ');
+  const u=new SpeechSynthesisUtterance(txt);u.lang='hu-HU';u.rate=1.15;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+
 // ---- per-exercise summary (gym)
 function exSummary(){const inPlan=new Set();Object.values(S.plan?.days||{}).forEach(d=>d.exercises.forEach(e=>inPlan.add(e.name)));
   const m=new Map();exNames().forEach(n=>m.set(n,{name:n,plan:inPlan.has(n),n:0,sets:0,reps:0,vol:0,best:0,unit:'ism',last:''}));
@@ -1393,7 +1456,9 @@ const A={
   boxTimer:()=>{const k=key(today());A.boxlog({k});if(!boxDay(k)&&!bl()[k]){BX.title='Szabad edzés';openSheet(vBox())}},
   btStart:()=>{try{AUD=AUD||new (window.AudioContext||window.webkitAudioContext)();AUD.resume&&AUD.resume()}catch(e){}
     const rounds=Math.max(1,Math.round(+BX.rounds||1)),rm=Math.max(.25,+String(BX.roundMin).replace(',','.')||3),rest=Math.max(0,Math.round(+BX.rest||0));BX.rounds=rounds;BX.roundMin=rm;BX.rest=rest;
-    BT={k:BX.k,start:Date.now(),paused:false,pausedAt:0,pausedTot:0,rounds,work:rm*60,rest,prep:5,last:'',ls:0};tone(660,.15);keepAwake(true);$('#btbox').innerHTML=vBoxTimer();buzz(20)},
+    BT={k:BX.k,start:Date.now(),paused:false,pausedAt:0,pausedTot:0,rounds,work:rm*60,rest,prep:5,last:'',ls:0,call:!!BX.call,lvl:comboLvl,combo:'',ck:''};tone(660,.15);keepAwake(true);$('#btbox').innerHTML=vBoxTimer();buzz(20)},
+  clvl:d=>{comboLvl=d.v;const o=document.querySelector('.combos');if(o)o.outerHTML=comboCard();else render()},
+  bcall:()=>{BX.call=!BX.call;const bb=$('#btbox');if(bb)bb.innerHTML=vBoxTimer()},
   btPause:()=>{if(!BT)return;if(BT.paused){BT.pausedTot+=Date.now()-BT.pausedAt;BT.paused=false;keepAwake(true)}else{BT.pausedAt=Date.now();BT.paused=true;keepAwake(false)}$('#btbox').innerHTML=vBoxTimer()},
   btStop:()=>{if(!BT)return;const st=btState();if(st.ph!=='end'&&!confirm('Leállítod az időzítőt?'))return;if(BX){BX.done=Math.max(+BX.done||0,st.done);const i=$('#bdone');if(i)i.value=BX.done}BT=null;keepAwake(false);const bb=$('#btbox');if(bb)bb.innerHTML=vBoxTimer()},
   bfeel:(d,el)=>{BX.feel=+d.v;el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
