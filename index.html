@@ -638,7 +638,7 @@ Ha a felhasználó kér valamit, amit az app meg tud csinálni, tedd az actions 
 - {"type":"log_sleep","date":"YYYY-MM-DD (az ébredés napja)","bed":"HH:MM","wake":"HH:MM","quality":1-5 (opcionális)}
 - {"type":"create_running_plan","description":"a kérés részletes leírása (cél, jelenlegi szint, napok)"}
 - {"type":"adjust_running","request":"mit változtasson a futótervben"}
-- {"type":"log_run","date":"YYYY-MM-DD","km":szám,"minutes":szám (opcionális),"feel":1-5 (opcionális)}
+- {"type":"log_run","date":"YYYY-MM-DD","km":szám,"minutes":szám (opcionális),"elevation_m":szintkülönbség méterben (opcionális),"feel":1-5 (opcionális)}
 - {"type":"create_box_plan","description":"a kérés részletes leírása (szint, cél, eszközök, napok)"}
 - {"type":"adjust_box","request":"mit változtasson a box tervben"}
 - {"type":"log_box","date":"YYYY-MM-DD"} (box edzés kipipálása az adott napra)
@@ -671,7 +671,7 @@ async function runActions(acts){const out=[],fh=n=>{n=String(n||'').toLowerCase(
     else if(a.type==='adjust_box'){if(!S.box){out.push('⚠️ Még nincs box terv');continue}const r=await aiAdjustBox(a.request||'');out.push('🔧 Box terv frissítve: '+r.replace(/\n+/g,' '))}
     else if(a.type==='log_box'){const k=dk(a.date),h=bHabit();if(!h){out.push('⚠️ Még nincs box terv');continue}
       bl()[k]={title:boxDay(k)?.title||'Extra box edzés'};setDone(h,k,true);out.push(`🥊 Box edzés kipipálva: **${k}**`)}
-    else if(a.type==='log_run'){const k=dk(a.date),km=+a.km;if(!km){out.push('⚠️ Hiányzik a táv');continue}const rd=runDay(k);rl()[k]={title:rd?rd.title:'Extra futás',w:runWeek(k),t:rd?rtgt(rd,runWeek(k)):null,km,min:+a.minutes||0,feel:Math.min(5,Math.max(0,+a.feel||0)),note:''};
+    else if(a.type==='log_run'){const k=dk(a.date),km=+a.km;if(!km){out.push('⚠️ Hiányzik a táv');continue}const rd=runDay(k);rl()[k]={title:rd?rd.title:'Extra futás',w:runWeek(k),t:rd?rtgt(rd,runWeek(k)):null,km,min:+a.minutes||0,elev:Math.max(0,Math.round(+a.elevation_m||0)),feel:Math.min(5,Math.max(0,+a.feel||0)),note:''};
       const h=rHabit();if(h){h.done[k]=1;if(k<h.created)h.created=k}save();out.push(`🏃 Futás naplózva ${k}: **${kg(km)} km**${+a.minutes?' · '+fmtPace(+a.minutes/km):''}`)}
     else out.push('⚠️ Ismeretlen művelet: '+a.type);
   }catch(e){out.push('⚠️ '+e.message)}}
@@ -888,20 +888,23 @@ function setRun(p){S.run=p;const n=Object.keys(p.days).length;let h=rHabit();
   if(!h){h={id:uid(),name:'Futás',emoji:'🏃',color:'#FB923C',goal:Math.max(1,n),type:'run',created:key(today()),done:{}};S.habits.splice(1,0,h)}else h.goal=Math.max(1,n);save()}
 const runWeekKm=ws=>{let v=0;for(let i=0;i<7;i++){const L=rl()[key(addDays(ws,i))];if(L)v+=+L.km||0}return v};
 const runWeekN=ws=>{let c=0;for(let i=0;i<7;i++)if(rl()[key(addDays(ws,i))])c++;return c};
+const elvS=L=>+L?.elev?` · ↗ ${L.elev} m`:'';
+const runWeekElev=ws=>{let v=0;for(let i=0;i<7;i++)v+=+rl()[key(addDays(ws,i))]?.elev||0;return v};
 function runStats(N=30){const t=today();let km=0,min=0,n=0;for(let i=0;i<N;i++){const L=rl()[key(addDays(t,-i))];if(!L)continue;n++;if(L.min){km+=+L.km||0;min+=+L.min}}
-  const all=Object.values(rl());return{n,pace:km?min/km:0,totKm:all.reduce((a,L)=>a+(+L.km||0),0),tot:all.length,best:all.reduce((a,L)=>Math.max(a,+L.km||0),0)}}
+  const all=Object.values(rl());return{n,pace:km?min/km:0,totKm:all.reduce((a,L)=>a+(+L.km||0),0),tot:all.length,best:all.reduce((a,L)=>Math.max(a,+L.km||0),0),elev:all.reduce((a,L)=>a+(+L.elev||0),0)}}
 function runCharts(){const st=trainingStats(),days=Object.keys(S.run?.days||{}).length;
   const pts=Object.keys(rl()).sort().map(k=>{const L=rl()[k];return L.km&&L.min?{k,v:Math.round(L.min/L.km*100)/100}:null}).filter(Boolean).slice(-30);
   return `<div class="card"><div class="ch"><h3>🏃 Heti km</h3><span class="sub">12 hét</span></div>${vbars(st.wss.map(w=>Math.round(runWeekKm(w)*10)/10),st.lab,'#FB923C',0,v=>v)}</div>
   <div class="card"><div class="ch"><h3>🏃 Futások hetente</h3><span class="sub">cél: ${days}/hét</span></div>${vbars(st.wss.map(w=>runWeekN(w)),st.lab,'#FDBA74',days,v=>v)}</div>
-  <div class="card"><div class="ch"><h3>🏃 Tempó alakulása</h3><span class="sub">perc/km · lejjebb = gyorsabb</span></div>${progLine(pts,'#FB923C','perc/km')}</div>`}
+  <div class="card"><div class="ch"><h3>🏃 Tempó alakulása</h3><span class="sub">perc/km · lejjebb = gyorsabb</span></div>${progLine(pts,'#FB923C','perc/km')}</div>`+
+  (Object.values(rl()).some(L=>+L.elev)?`<div class="card"><div class="ch"><h3>⛰️ Szintemelkedés hetente</h3><span class="sub">méter · 12 hét</span></div>${vbars(st.wss.map(w=>runWeekElev(w)),st.lab,'#F59E0B',0,v=>Math.round(v))}</div>`:'')}
 function vRunTrain(){const t=today(),tk=key(t);
   if(!S.run)return `<div class="card empty"><div class="big">🏃</div><h2>Még nincs futótervd</h2><p>A Gemini összerakja a céljaidhoz (pl. első 5 km, 10 km, félmaraton), vagy importáld / állítsd össze. A távot hétről hétre magától növeli, minden 4. hét könnyített.</p>
    <button class="btn pri" data-act="runAI">✨ Futóterv Geminivel</button><div style="height:10px"></div><button class="btn" data-act="runImport">📥 Importálás (szöveg / JSON)</button><div style="height:10px"></div><button class="btn" data-act="runManual">✍️ Összeállítom magam</button></div>`;
   const s=runStats(30),wsT=weekStart(t),w=runWeek(tk),tw=runWeekKm(wsT),pw=runWeekKm(addDays(wsT,-7)),days=Object.keys(S.run.days).length;
   let html=`<div class="kpis"><div class="kpi"><div class="l">Ezen a héten</div><div class="v" style="color:#FB923C">${kg(Math.round(tw*10)/10)} km</div><div class="d">${runWeekN(wsT)}/${days} futás${pw?` · múlt hét ${kg(Math.round(pw*10)/10)} km`:''}</div></div>
    <div class="kpi"><div class="l">Átlag tempó</div><div class="v">${fmtPace(s.pace).replace(' /km','')}</div><div class="d">perc/km · 30 nap</div></div>
-   <div class="kpi"><div class="l">Összesen</div><div class="v">${Math.round(s.totKm)} km</div><div class="d">${s.tot} futás</div></div>
+   <div class="kpi"><div class="l">Összesen</div><div class="v">${Math.round(s.totKm)} km</div><div class="d">${s.tot} futás${s.elev?` · ↗ ${Math.round(s.elev)} m`:''}</div></div>
    <div class="kpi"><div class="l">Leghosszabb</div><div class="v">${kg(s.best)} km</div><div class="d">${w+1}. hét a tervben</div></div></div>`;
   html+=`<div class="pstrip">`+[...Array(7)].map((_,i)=>{const d=addDays(wsT,i),k=key(d),rd=S.run.days[i],L=rl()[k];
     return `<button data-act="rsel" data-v="${i}" class="${i===runSel?'on':''} ${rd?'tr':''} ${L?'dn':''} ${k===tk?'td':''}">${WD[i]}<i></i></button>`}).join('')+`</div>`;
@@ -909,9 +912,9 @@ function vRunTrain(){const t=today(),tk=key(t);
   if(rd){const a=rtgt(rd,w),b=rtgt(rd,w+1);
     html+=`<div class="card" style="--c:#FB923C"><div class="ch"><h3>${esc(rd.title)}</h3><span class="pill" style="background:rgba(251,146,60,.15);color:#fdba74">${KIND[rd.kind]} · ${w+1}. hét</span></div><div class="exl">
     <div class="exi"><div style="min-width:0"><b>Cél</b>${rd.pace?`<div class="nx">tempó: ${esc(rd.pace)}</div>`:''}${rd.note?`<div class="nx">${esc(rd.note)}</div>`:''}</div><div><div class="tg" style="color:#fdba74">${fmtRunT(a)}</div>${S.run.prog!=='off'&&fmtRunT(a)!==fmtRunT(b)?`<div class="nx" style="text-align:right">jövő hét: ${fmtRunT(b)}</div>`:''}</div></div>
-    ${L?`<div class="exi"><div><b>Lefutva</b></div><div class="tg" style="color:#34D399">${kg(L.km)} km${L.min?` · ${fmtDur(L.min)} · ${fmtPace(L.min/L.km)}`:''}</div></div>`:''}</div>
+    ${L?`<div class="exi"><div><b>Lefutva</b></div><div class="tg" style="color:#34D399">${kg(L.km)} km${L.min?` · ${fmtDur(L.min)} · ${fmtPace(L.min/L.km)}`:''}${elvS(L)}</div></div>`:''}</div>
     <div class="btns" style="margin-top:14px"><button class="btn pri" data-act="runlog" data-k="${dk}" ${dD>t?'disabled style="opacity:.4"':''}>${L?'✓ Megnyitás':'▶ Futás naplózása'}</button><button class="btn" data-act="rdayEdit" data-v="${runSel}">✏️ Szerkesztés</button></div>${L?`<button class="btn undo" data-act="rundo" data-k="${dk}">↩️ Mégsem futottam</button>`:''}</div>`}
-  else html+=`<div class="card empty" style="padding:26px 10px"><div class="big" style="font-size:44px">😌</div><h3>${cap(WDL[runSel])}: pihenőnap</h3><p style="margin-bottom:14px">${L?`Extra futás: ${kg(L.km)} km`:'Ha mégis futottál, naplózhatod.'}</p><div class="btns"><button class="btn" data-act="runlog" data-k="${dk}" ${dD>t?'disabled style="opacity:.4"':''}>${L?'Megnyitás':'+ Extra futás'}</button><button class="btn" data-act="rdayEdit" data-v="${runSel}">+ Futónap</button></div></div>`;
+  else html+=`<div class="card empty" style="padding:26px 10px"><div class="big" style="font-size:44px">😌</div><h3>${cap(WDL[runSel])}: pihenőnap</h3><p style="margin-bottom:14px">${L?`Extra futás: ${kg(L.km)} km${elvS(L)}`:'Ha mégis futottál, naplózhatod.'}</p><div class="btns"><button class="btn" data-act="runlog" data-k="${dk}" ${dD>t?'disabled style="opacity:.4"':''}>${L?'Megnyitás':'+ Extra futás'}</button><button class="btn" data-act="rdayEdit" data-v="${runSel}">+ Futónap</button></div></div>`;
   html+=runCharts();
   html+=`<div class="card"><h3 style="margin-bottom:6px">Futóterv</h3>
    <div class="toggle" data-act="runProg"><div><b>Automatikus növelés</b><div class="sub">Hetente + táv, minden 4. hét könnyített</div></div><div class="sw ${S.run.prog!=='off'?'on':''}"></div></div>
@@ -929,6 +932,7 @@ function vRun(){const rd=runDay(R.k),w=runWeek(R.k),a=rd?rtgt(rd,w):null,d=parse
   ${R.k===key(today())?`<button class="btn pri big2" data-act="${run?'rswStop':'rswStart'}" style="margin-bottom:14px">${run?'■ Stopper leállítása · <span id="rsw"></span>':'▶ Stopper indítása'}</button>`:''}
   <div class="trow"><div class="tline"><span>Táv (km)</span><input class="ri" data-w="km" type="number" inputmode="decimal" step="0.1" value="${R.km}"></div>
   <div class="tline"><span>Idő</span><input class="ri" data-w="dur" inputmode="numeric" placeholder="pp:mm (pl. 32:15)" value="${esc(R.dur)}"></div>
+  <div class="tline"><span>Szintkülönbség (m)</span><input class="ri" data-w="elev" type="number" inputmode="numeric" step="1" min="0" placeholder="pl. 85" value="${R.elev||''}"></div>
   <div class="dd" id="rpace">${km&&mn?'tempó: '+fmtPace(mn/km):''}</div></div>
   <label class="f">Hogy ment?</label><div class="qrow">${FEEL.map((e,i)=>`<button data-act="rfeel" data-v="${i+1}" class="${R.feel===i+1?'on':''}">${e}</button>`).join('')}</div>
   <label class="f">Megjegyzés</label><input class="t ri" data-w="note" value="${esc(R.note)}" placeholder="pl. szeles idő, fájt a vádlim">
@@ -950,7 +954,7 @@ function vRunImport(){return `<h2>📥 Futóterv importálása</h2><p class="hin
   <button class="btn pri" data-act="runImportGo" style="margin-top:12px">Importálás</button><div id="rgst"></div>`}
 function runSummary(){if(!S.run)return 'Nincs futóterv.';const w=runWeek(key(today()));
   return `Futóterv: "${S.run.name}", ${w+1}. hét, automatikus növelés: ${S.run.prog==='off'?'ki':'be'}.\n`+Object.entries(S.run.days).map(([d,r])=>`${WDL[d]} – ${r.title} (${KIND[r.kind]}): ${fmtRunT(rtgt(r,w))}, heti +${r.inc}${r.unit}, max ${r.max}${r.unit}${r.pace?', tempó: '+r.pace:''}`).join('\n')}
-function recentRuns(n=8){return Object.keys(rl()).sort().slice(-n).map(k=>{const L=rl()[k];return `${k} ${L.title}: ${kg(L.km)} km${L.min?`, ${fmtDur(L.min)}, ${fmtPace(L.min/L.km)}`:''}${L.t?` (cél ${fmtRunT(L.t)})`:''}${L.feel?', érzés '+L.feel+'/5':''}`}).join('\n')||'Még nincs naplózott futás.'}
+function recentRuns(n=8){return Object.keys(rl()).sort().slice(-n).map(k=>{const L=rl()[k];return `${k} ${L.title}: ${kg(L.km)} km${L.min?`, ${fmtDur(L.min)}, ${fmtPace(L.min/L.km)}`:''}${+L.elev?`, ${L.elev} m szintemelkedés`:''}${L.t?` (cél ${fmtRunT(L.t)})`:''}${L.feel?', érzés '+L.feel+'/5':''}`}).join('\n')||'Még nincs naplózott futás.'}
 const RUN_SCHEMA='{"name":"rövid név","tips":"2-3 mondat tanács","days":[{"wd":0-6 (0=hétfő, 6=vasárnap),"title":"pl. Könnyű futás","kind":"easy|tempo|interval|long|recovery|walk","amount":szám,"unit":"km" vagy "perc","inc":heti növelés (km-nél tipikusan 0.25-0.75, percnél 2-5),"max":ennél tovább nem nő,"pace":"rövid tempó-útmutatás, pl. beszélgetős vagy 5:45/km","note":"rövid tipp; intervallnál a felépítés, pl. 6×400 m"}]}';
 const RCOACH='Tapasztalt, biztonságtudatos magyar futóedző vagy. A heti terhelés legfeljebb kb. 10%-kal nőjön.';
 async function aiGenRun(desc){const r=await gemini(`Készíts személyre szabott futótervet. A felhasználó kérése: "${desc}".\nPihenőnapokat ne sorolj fel. Csak JSON ebben a formában: ${RUN_SCHEMA}`,{json:true,system:RCOACH});const p=normRun(r,0);setRun(p);return p}
@@ -1428,12 +1432,12 @@ const A={
   boxDel:()=>{if(!confirm('Törlöd a box tervet? Az eddigi napló megmarad.'))return;S.box=null;save();render()},
   trainRun:()=>{tab='train';trainMode='run';render();scrollTo({top:0})},
   rsel:d=>{runSel=+d.v;render()},
-  runlog:d=>{const k=d.k||key(sel),L=rl()[k],rd=runDay(k),a=rd?rtgt(rd,runWeek(k)):null;R={k,km:L?L.km:(a&&a.unit==='km'?a.amount:''),dur:L&&L.min?fmtDur(L.min):'',feel:L?.feel||0,note:L?.note||''};F=null;T=null;openSheet(vRun())},
+  runlog:d=>{const k=d.k||key(sel),L=rl()[k],rd=runDay(k),a=rd?rtgt(rd,runWeek(k)):null;R={k,km:L?L.km:(a&&a.unit==='km'?a.amount:''),dur:L&&L.min?fmtDur(L.min):'',elev:L?.elev||'',feel:L?.feel||0,note:L?.note||''};F=null;T=null;openSheet(vRun())},
   rfeel:(d,el)=>{R.feel=+d.v;el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
   rswStart:()=>{S.runT={k:R.k,start:Date.now()};save();openSheet(vRun());buzz(20)},
   rswStop:()=>{if(S.runT){R.dur=fmtDur((Date.now()-S.runT.start)/60000);delete S.runT;save()}openSheet(vRun());buzz([20,40,20])},
   rsave:()=>{const k=R.k,km=+String(R.km).replace(',','.'),mn=parseDur(R.dur);if(!km){toast('Add meg a távot (km)');return}const rd=runDay(k),first=!rl()[k];
-    rl()[k]={title:rd?rd.title:'Extra futás',w:runWeek(k),t:rd?rtgt(rd,runWeek(k)):null,km,min:mn,feel:R.feel,note:R.note};const h=rHabit();if(h){h.done[k]=1;if(k<h.created)h.created=k}
+    rl()[k]={title:rd?rd.title:'Extra futás',w:runWeek(k),t:rd?rtgt(rd,runWeek(k)):null,km,min:mn,elev:Math.max(0,Math.round(+R.elev||0)),feel:R.feel,note:R.note};const h=rHabit();if(h){h.done[k]=1;if(k<h.created)h.created=k}
     if(S.runT&&S.runT.k===k)delete S.runT;save();closeSheet();render();if(first)setTimeout(confetti,200);toast(`${kg(km)} km${mn?' · '+fmtPace(mn/km):''} 🏃`)},
   wundo:d=>{const k=d.k||W?.k,L=wl()[k];if(!k)return;const nm=L?.title||'aznapi';
     if(!confirm(`Visszavonod: ${nm} (${parse(k).toLocaleDateString('hu-HU',{month:'long',day:'numeric'})})? A naplózott szettek törlődnek, és nem számít megcsináltnak.`))return;
